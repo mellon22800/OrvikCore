@@ -12,42 +12,85 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Prepare archive
+        shell: bash
         run: |
+          set -e
           FILE=$(find . -maxdepth 1 -type f -iname "*.jpg" | head -n 1)
+
           if [ -z "$FILE" ]; then
             echo "Archive not found"
             exit 1
           fi
+
           cp "$FILE" orvik.zip
-          mkdir source
-          unzip -q orvik.zip -d source
+          mkdir -p source
+          unzip -oq orvik.zip -d source
 
       - name: Locate project
+        shell: bash
         run: |
-          find source -name settings.gradle -o -name settings.gradle.kts
-          find source -name build.gradle -o -name build.gradle.kts
+          echo "=== Project files ==="
+          find source -type f \( \
+            -name "settings.gradle" -o \
+            -name "settings.gradle.kts" -o \
+            -name "build.gradle" -o \
+            -name "build.gradle.kts" \
+          \)
+
+      - name: Show Gradle files
+        shell: bash
+        run: |
+          find source -type f -name "*.gradle.kts" \
+            -exec sh -c '
+              echo "===== $1 ====="
+              cat "$1"
+              echo ""
+            ' _ {} \;
+
+          find source -type f -name "*.gradle" \
+            -exec sh -c '
+              echo "===== $1 ====="
+              cat "$1"
+              echo ""
+            ' _ {} \;
 
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: "17"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
       - name: Build APK
+        shell: bash
         run: |
-          PROJECT=$(find source -name settings.gradle -o -name settings.gradle.kts | head -n 1)
+          set -e
+
+          PROJECT=$(find source -type f \
+            \( -name "settings.gradle" -o -name "settings.gradle.kts" \) \
+            | head -n 1)
+
           if [ -z "$PROJECT" ]; then
             echo "Gradle project not found"
             exit 1
           fi
+
           cd "$(dirname "$PROJECT")"
-          gradle assembleDebug --no-daemon
+
+          echo "=== Java version ==="
+          java -version
+
+          echo "=== Gradle version ==="
+          gradle --version
+
+          gradle assembleDebug --no-daemon --stacktrace
 
       - name: Upload APK
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: OrvikCore-debug
           path: source/**/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
