@@ -15,7 +15,6 @@ jobs:
         shell: bash
         run: |
           set -e
-
           FILE=$(find . -maxdepth 1 -type f -iname "*.jpg" | head -n 1)
 
           if [ -z "$FILE" ]; then
@@ -30,38 +29,12 @@ jobs:
       - name: Locate project
         shell: bash
         run: |
-          echo "=== Project files ==="
-
           find source -type f \( \
             -name "settings.gradle" -o \
             -name "settings.gradle.kts" -o \
             -name "build.gradle" -o \
             -name "build.gradle.kts" \
           \)
-
-      - name: Show Gradle files
-        shell: bash
-        run: |
-          echo "=== All Gradle-related files ==="
-
-          find source -type f \( \
-            -name "*.gradle" -o \
-            -name "*.gradle.kts" -o \
-            -name "*.kt" -o \
-            -name "gradle.properties" \
-          \) -print
-
-          echo "=== Gradle configuration files ==="
-
-          find source -type f \( \
-            -name "gradle.properties" -o \
-            -name "*.gradle" -o \
-            -name "*.gradle.kts" \
-          \) -exec sh -c '
-            echo "===== $1 ====="
-            cat "$1"
-            echo ""
-          ' _ {} \;
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -71,12 +44,18 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.2.1"
+
+      - name: Check toolchain
+        run: |
+          java -version
+          gradle --version
 
       - name: Build APK
         shell: bash
         run: |
           set -e
-
           PROJECT=$(find source -type f \
             \( -name "settings.gradle" -o -name "settings.gradle.kts" \) \
             | head -n 1)
@@ -87,13 +66,6 @@ jobs:
           fi
 
           cd "$(dirname "$PROJECT")"
-
-          echo "=== Java version ==="
-          java -version
-
-          echo "=== Gradle version ==="
-          gradle --version
-
           gradle assembleDebug --no-daemon --stacktrace
 
       - name: Upload APK
