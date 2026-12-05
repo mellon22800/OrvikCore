@@ -26,15 +26,16 @@ jobs:
           mkdir -p source
           unzip -oq orvik.zip -d source
 
-      - name: Locate project
+      - name: Inspect Android source
         shell: bash
         run: |
-          find source -type f \( \
-            -name "settings.gradle" -o \
-            -name "settings.gradle.kts" -o \
-            -name "build.gradle" -o \
-            -name "build.gradle.kts" \
-          \)
+          echo "=== AndroidManifest.xml ==="
+          find source -name "AndroidManifest.xml" -type f \
+            -exec sh -c 'echo "===== $1 ====="; cat "$1"' _ {} \;
+
+          echo "=== Kotlin source ==="
+          find source -name "*.kt" -type f \
+            -exec sh -c 'echo "===== $1 ====="; cat "$1"' _ {} \;
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -47,15 +48,11 @@ jobs:
         with:
           gradle-version: "8.2.1"
 
-      - name: Check toolchain
-        run: |
-          java -version
-          gradle --version
-
       - name: Build APK
         shell: bash
         run: |
           set -e
+
           PROJECT=$(find source -type f \
             \( -name "settings.gradle" -o -name "settings.gradle.kts" \) \
             | head -n 1)
@@ -68,10 +65,20 @@ jobs:
           cd "$(dirname "$PROJECT")"
           gradle assembleDebug --no-daemon --stacktrace
 
+          APK=$(find . -path "*/build/outputs/apk/debug/*.apk" -type f | head -n 1)
+
+          if [ -z "$APK" ]; then
+            echo "APK not found"
+            exit 1
+          fi
+
+          mkdir -p "$GITHUB_WORKSPACE/release"
+          cp "$APK" "$GITHUB_WORKSPACE/release/OrvikCore.apk"
+
       - name: Upload APK
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: OrvikCore-debug
-          path: source/**/build/outputs/apk/debug/*.apk
+          name: OrvikCore
+          path: release/OrvikCore.apk
           if-no-files-found: error
