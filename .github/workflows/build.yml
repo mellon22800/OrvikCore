@@ -22,20 +22,276 @@ jobs:
             exit 1
           fi
 
-          cp "$FILE" orvik.zip
           mkdir -p source
+          cp "$FILE" orvik.zip
           unzip -oq orvik.zip -d source
 
-      - name: Inspect Android source
+      - name: Restore Orvik Core
         shell: bash
         run: |
-          echo "=== AndroidManifest.xml ==="
-          find source -name "AndroidManifest.xml" -type f \
-            -exec sh -c 'echo "===== $1 ====="; cat "$1"' _ {} \;
+          set -e
 
-          echo "=== Kotlin source ==="
-          find source -name "*.kt" -type f \
-            -exec sh -c 'echo "===== $1 ====="; cat "$1"' _ {} \;
+          PROJECT=$(find source -type f \
+            \( -name "settings.gradle.kts" -o -name "settings.gradle" \) \
+            | head -n 1)
+
+          if [ -z "$PROJECT" ]; then
+            echo "Gradle project not found"
+            exit 1
+          fi
+
+          ROOT=$(dirname "$PROJECT")
+          APP="$ROOT/app"
+
+          mkdir -p "$APP/src/main/java/com/orvik/core"
+          mkdir -p "$APP/src/main/res/drawable"
+
+          cat > "$APP/src/main/AndroidManifest.xml" <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+              <application
+                  android:allowBackup="true"
+                  android:label="Orvik Core"
+                  android:icon="@drawable/ic_orvik"
+                  android:roundIcon="@drawable/ic_orvik"
+                  android:theme="@android:style/Theme.Material.NoActionBar"
+                  android:supportsRtl="true">
+
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true">
+
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+          cat > "$APP/src/main/res/drawable/ic_orvik.xml" <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+
+              <path
+                  android:fillColor="#090C13"
+                  android:pathData="M0,0h108v108h-108z"/>
+
+              <path
+                  android:fillColor="#5DDCE8"
+                  android:pathData="M54,12 L96,54 L54,96 L12,54 Z"/>
+
+              <path
+                  android:fillColor="#090C13"
+                  android:pathData="M54,30 L78,54 L54,78 L30,54 Z"/>
+
+              <path
+                  android:fillColor="#5DDCE8"
+                  android:pathData="M54,44 L64,54 L54,64 L44,54 Z"/>
+          </vector>
+          EOF
+
+          cat > "$APP/src/main/java/com/orvik/core/MainActivity.kt" <<'EOF'
+          package com.orvik.core
+
+          import android.app.Activity
+          import android.os.Bundle
+          import android.graphics.Color
+          import android.graphics.Typeface
+          import android.graphics.drawable.GradientDrawable
+          import android.view.Gravity
+          import android.widget.LinearLayout
+          import android.widget.ScrollView
+          import android.widget.TextView
+          import android.widget.Toast
+
+          class MainActivity : Activity() {
+
+              private val bg = Color.rgb(9, 12, 19)
+              private val panel = Color.rgb(18, 24, 36)
+              private val cyan = Color.rgb(93, 220, 232)
+              private val white = Color.rgb(235, 242, 250)
+              private val muted = Color.rgb(139, 155, 176)
+
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+
+                  window.statusBarColor = bg
+                  window.navigationBarColor = bg
+
+                  val scroll = ScrollView(this).apply {
+                      setBackgroundColor(bg)
+                      isFillViewport = true
+                  }
+
+                  val content = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      setPadding(dp(22), dp(32), dp(22), dp(32))
+                  }
+
+                  scroll.addView(content)
+
+                  val logo = TextView(this).apply {
+                      text = "O"
+                      textSize = 34f
+                      gravity = Gravity.CENTER
+                      setTextColor(cyan)
+                      typeface = Typeface.DEFAULT_BOLD
+                      background = rounded(cyan, 24)
+                  }
+
+                  content.addView(
+                      logo,
+                      LinearLayout.LayoutParams(dp(64), dp(64)).apply {
+                          bottomMargin = dp(20)
+                      }
+                  )
+
+                  addText(content, "ORVIK CORE", 27f, white, true, 5)
+                  addText(content, "Personal local intelligence", 14f, muted, false, 28)
+
+                  addText(content, "SYSTEM STATUS", 12f, cyan, true, 12)
+
+                  val status = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      background = rounded(panel, 18)
+                      setPadding(dp(18), dp(16), dp(18), dp(16))
+                  }
+
+                  addText(status, "Core initialized", 17f, white, true, 6)
+                  addText(
+                      status,
+                      "Interface is running. Local model is not connected yet.",
+                      13f,
+                      muted,
+                      false,
+                      0
+                  )
+
+                  content.addView(status, matchWidth())
+
+                  addText(content, "MODULES", 12f, cyan, true, 12)
+
+                  addCard(
+                      content,
+                      "Memory",
+                      "Long-term context and saved information",
+                      "Memory module is not connected yet."
+                  )
+
+                  addCard(
+                      content,
+                      "Local Intelligence",
+                      "Connect and manage a local language model",
+                      "No local model has been installed yet."
+                  )
+
+                  addCard(
+                      content,
+                      "Voice",
+                      "Speech recognition and voice output",
+                      "Voice module is not connected yet."
+                  )
+
+                  addCard(
+                      content,
+                      "Tools",
+                      "Files, applications and device actions",
+                      "Tool permissions are not configured yet."
+                  )
+
+                  addText(content, "ORVIK CORE  •  VERSION 0.1.1", 11f, muted, false, 0)
+
+                  setContentView(scroll)
+              }
+
+              private fun addCard(
+                  parent: LinearLayout,
+                  title: String,
+                  description: String,
+                  message: String
+              ) {
+                  val card = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      background = rounded(panel, 18)
+                      setPadding(dp(18), dp(17), dp(18), dp(17))
+                      isClickable = true
+                      isFocusable = true
+                      setOnClickListener {
+                          Toast.makeText(
+                              this@MainActivity,
+                              message,
+                              Toast.LENGTH_SHORT
+                          ).show()
+                      }
+                  }
+
+                  addText(card, title, 17f, white, true, 6)
+                  addText(card, description, 13f, muted, false, 0)
+
+                  parent.addView(
+                      card,
+                      matchWidth().apply {
+                          bottomMargin = dp(12)
+                      }
+                  )
+              }
+
+              private fun addText(
+                  parent: LinearLayout,
+                  value: String,
+                  size: Float,
+                  color: Int,
+                  bold: Boolean,
+                  bottom: Int
+              ) {
+                  val view = TextView(this).apply {
+                      text = value
+                      textSize = size
+                      setTextColor(color)
+                      if (bold) {
+                          typeface = Typeface.DEFAULT_BOLD
+                      }
+                  }
+
+                  parent.addView(
+                      view,
+                      LinearLayout.LayoutParams(
+                          LinearLayout.LayoutParams.MATCH_PARENT,
+                          LinearLayout.LayoutParams.WRAP_CONTENT
+                      ).apply {
+                          bottomMargin = dp(bottom)
+                      }
+                  )
+              }
+
+              private fun rounded(color: Int, radius: Int): GradientDrawable {
+                  return GradientDrawable().apply {
+                      setColor(color)
+                      cornerRadius = dp(radius).toFloat()
+                  }
+              }
+
+              private fun matchWidth(): LinearLayout.LayoutParams {
+                  return LinearLayout.LayoutParams(
+                      LinearLayout.LayoutParams.MATCH_PARENT,
+                      LinearLayout.LayoutParams.WRAP_CONTENT
+                  )
+              }
+
+              private fun dp(value: Int): Int {
+                  return (value * resources.displayMetrics.density).toInt()
+              }
+          }
+          EOF
+
+          echo "Orvik Core sources restored."
+          echo "Project: $ROOT"
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -54,18 +310,15 @@ jobs:
           set -e
 
           PROJECT=$(find source -type f \
-            \( -name "settings.gradle" -o -name "settings.gradle.kts" \) \
+            \( -name "settings.gradle.kts" -o -name "settings.gradle" \) \
             | head -n 1)
 
-          if [ -z "$PROJECT" ]; then
-            echo "Gradle project not found"
-            exit 1
-          fi
-
           cd "$(dirname "$PROJECT")"
+
           gradle assembleDebug --no-daemon --stacktrace
 
-          APK=$(find . -path "*/build/outputs/apk/debug/*.apk" -type f | head -n 1)
+          APK=$(find app/build/outputs/apk/debug \
+            -type f -name "*.apk" | head -n 1)
 
           if [ -z "$APK" ]; then
             echo "APK not found"
