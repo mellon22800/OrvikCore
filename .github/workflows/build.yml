@@ -1,4 +1,3 @@
-
 name: Orvik Core Build
 
 on:
@@ -9,21 +8,26 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Restore ZIP archive
+      - name: Prepare archive
         run: |
           FILE=$(find . -maxdepth 1 -type f -iname "*.jpg" | head -n 1)
           if [ -z "$FILE" ]; then
-            echo "JPG archive not found"
+            echo "Archive not found"
             exit 1
           fi
           cp "$FILE" orvik.zip
           mkdir source
           unzip -q orvik.zip -d source
 
-      - name: Set up JDK 17
+      - name: Locate project
+        run: |
+          find source -name settings.gradle -o -name settings.gradle.kts
+          find source -name build.gradle -o -name build.gradle.kts
+
+      - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -34,7 +38,12 @@ jobs:
 
       - name: Build APK
         run: |
-          cd source
+          PROJECT=$(find source -name settings.gradle -o -name settings.gradle.kts | head -n 1)
+          if [ -z "$PROJECT" ]; then
+            echo "Gradle project not found"
+            exit 1
+          fi
+          cd "$(dirname "$PROJECT")"
           gradle assembleDebug --no-daemon
 
       - name: Upload APK
