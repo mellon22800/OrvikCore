@@ -15,6 +15,7 @@ jobs:
         shell: bash
         run: |
           set -e
+
           FILE=$(find . -maxdepth 1 -type f -iname "*.jpg" | head -n 1)
 
           if [ -z "$FILE" ]; then
@@ -30,6 +31,7 @@ jobs:
         shell: bash
         run: |
           echo "=== Project files ==="
+
           find source -type f \( \
             -name "settings.gradle" -o \
             -name "settings.gradle.kts" -o \
@@ -40,19 +42,26 @@ jobs:
       - name: Show Gradle files
         shell: bash
         run: |
-          find source -type f -name "*.gradle.kts" \
-            -exec sh -c '
-              echo "===== $1 ====="
-              cat "$1"
-              echo ""
-            ' _ {} \;
+          echo "=== All Gradle-related files ==="
 
-          find source -type f -name "*.gradle" \
-            -exec sh -c '
-              echo "===== $1 ====="
-              cat "$1"
-              echo ""
-            ' _ {} \;
+          find source -type f \( \
+            -name "*.gradle" -o \
+            -name "*.gradle.kts" -o \
+            -name "*.kt" -o \
+            -name "gradle.properties" \
+          \) -print
+
+          echo "=== Gradle configuration files ==="
+
+          find source -type f \( \
+            -name "gradle.properties" -o \
+            -name "*.gradle" -o \
+            -name "*.gradle.kts" \
+          \) -exec sh -c '
+            echo "===== $1 ====="
+            cat "$1"
+            echo ""
+          ' _ {} \;
 
       - name: Set up Java
         uses: actions/setup-java@v4
