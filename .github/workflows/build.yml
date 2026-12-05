@@ -1,110 +1,56 @@
-name: Orvik Core Build
+name: Android CI
 
 on:
+  push:
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Prepare archive
-        shell: bash
-        run: |
-          set -e
-          FILE=$(find . -maxdepth 1 -type f -iname "*.jpg" | head -n 1)
-
-          if [ -z "$FILE" ]; then
-            echo "Archive not found"
-            exit 1
-          fi
-
-          mkdir -p source
-          cp "$FILE" orvik.zip
-          unzip -oq orvik.zip -d source
-
-      - name: Locate project
-        shell: bash
-        run: |
-          PROJECT=$(find source -type f \
-            \( -name "settings.gradle.kts" -o -name "settings.gradle" \) \
-            | head -n 1)
-
-          if [ -z "$PROJECT" ]; then
-            echo "Gradle project not found"
-            exit 1
-          fi
-
-          echo "PROJECT_DIR=$(dirname "$PROJECT")" >> "$GITHUB_ENV"
-
-      - name: Set up Java
+      - name: JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.2.1"
+      - name: Android SDK
+        uses: android-actions/setup-android@v3
 
-      - name: Build APK
+      - name: Gradle 8.2.1
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: 8.2.1
+          cache-disabled: true
+
+      - name: Распаковать проект из архива
         run: |
-          set -e
-          cd "$PROJECT_DIR"
-          gradle assembleDebug --no-daemon --stacktrace
-
-          APK=$(find app/build/outputs/apk/debug \
-            -type f -name "*.apk" | head -n 1)
-
-          test -n "$APK"
-
-          mkdir -p "$GITHUB_WORKSPACE/release"
-          cp "$APK" "$GITHUB_WORKSPACE/release/OrvikCore.apk"
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: OrvikCore
-          path: release/OrvikCore.apk
-          if-no-files-found: error17"
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.2.1"
-
-      - name: Build APK
-        shell: bash
-        run: |
-          set -e
-
-          PROJECT=$(find source -type f \
-            \( -name "settings.gradle.kts" -o -name "settings.gradle" \) \
-            | head -n 1)
-
-          cd "$(dirname "$PROJECT")"
-
-          gradle assembleDebug --no-daemon --stacktrace
-
-          APK=$(find app/build/outputs/apk/debug \
-            -type f -name "*.apk" | head -n 1)
-
-          if [ -z "$APK" ]; then
-            echo "APK not found"
+          ARCHIVE=""
+          for f in *.jpg *.jpeg *.zip; do
+            if [ -f "$f" ] && unzip -l "$f" 2>/dev/null | grep -q "orvik/core/ui/"; then
+              ARCHIVE="$f"
+            fi
+          done
+          if [ -z "$ARCHIVE" ]; then
+            echo "В корне репозитория нет архива OrvikCore 0.3.0 (.jpg или .zip)"
+            ls -la
             exit 1
           fi
+          echo "Архив: $ARCHIVE"
+          mkdir -p /tmp/proj
+          unzip -q -o "$ARCHIVE" -d /tmp/proj
+          ls /tmp/proj/OrvikCore
 
-          mkdir -p "$GITHUB_WORKSPACE/release"
-          cp "$APK" "$GITHUB_WORKSPACE/release/OrvikCore.apk"
+      - name: Сборка debug APK
+        working-directory: /tmp/proj/OrvikCore
+        run: gradle assembleDebug --stacktrace
 
-      - name: Upload APK
-        if: success()
+      - name: Загрузка APK
         uses: actions/upload-artifact@v4
         with:
-          name: OrvikCore
-          path: release/OrvikCore.apk
+          name: OrvikCore-debug-apk
+          path: /tmp/proj/OrvikCore/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
