@@ -177,8 +177,8 @@ class OrvikDb(context: Context) : SQLiteOpenHelper(context, "orvik.db", null, 2)
                         val cv = ContentValues()
                         for ((k, v) in values) {
                             when (v) {
-                                is Long -> cv.put(k, v)                                is String -> cv.put(k, v)
-                                else -> throw BackupException("Неподдерживаемое значение в поле «$k».")
+                                is Long -> cv.put(k, v)
+                                is String -> cv.put(k, v)                                else -> throw BackupException("Неподдерживаемое значение в поле «$k».")
                             }
                         }
                         val newId = d.insert(spec.name, null, cv)
@@ -357,8 +357,7 @@ class MainActivity : Activity() {
     // ---------- личность ----------
 
     private fun identityStore(): IdentityStore = IdentityStore(getSharedPreferences("identity", MODE_PRIVATE))
-    private fun identity() {
-        base("Личность", "Профиль хранится локально и переживает обновления приложения.")
+    private fun identity() {        base("Личность", "Профиль хранится локально и переживает обновления приложения.")
         val store = identityStore()
         val current = store.currentFields()
         val edits = LinkedHashMap<String, EditText>()
@@ -537,8 +536,7 @@ class MainActivity : Activity() {
             card(convTitle(r), "${r["n"]} сообщений · ${fmt(r["created_at"])}") { openChat(r["id"]!!) }
         }
     }
-    private fun roleLabel(role: String?): String = when (role) {
-        "user" -> "Ты"
+    private fun roleLabel(role: String?): String = when (role) {        "user" -> "Ты"
         "assistant" -> "Орвик"
         else -> "Системное сообщение"
     }
@@ -716,9 +714,9 @@ class MainActivity : Activity() {
         base("Навыки", "Не присваиваем выдуманные уровни. Здесь фиксируется опыт и подтверждённые результаты.")
         button("＋ Добавить навык или опыт") {
             val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(0), dp(16), dp(0)) }
-            val name = EditText(this).apply { hint = "Навык" }            val notes = EditText(this).apply { hint = "Подтверждённый опыт или примеры"; minLines = 3 }
-            box.addView(name); box.addView(notes)
-            formDialog("Новый навык", box) {
+            val name = EditText(this).apply { hint = "Навык" }
+            val notes = EditText(this).apply { hint = "Подтверждённый опыт или примеры"; minLines = 3 }
+            box.addView(name); box.addView(notes)            formDialog("Новый навык", box) {
                 val n = name.text.toString().trim()
                 if (n.isEmpty()) {
                     toast("Заполни название навыка")
@@ -897,8 +895,7 @@ class MainActivity : Activity() {
                     for (entry in stateData.entries) ed.putInt(entry.key, entry.value)
                     if (!ed.commit()) throw BackupException("Не удалось записать внутреннее состояние.")                }
             }
-        } catch (e: Exception) {
-            restorePrefs(idPrefs, idBefore)
+        } catch (e: Exception) {            restorePrefs(idPrefs, idBefore)
             restorePrefs(stPrefs, stBefore)
             toast("Импорт отменён, данные не изменены.\n${e.message ?: "неизвестная ошибка"}")
             return
