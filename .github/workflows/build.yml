@@ -5,6 +5,7 @@ on:
     paths:
       - '*.jpg'
       - '.github/workflows/build.yml'
+      - 'source-view/**'
   workflow_dispatch:
 
 jobs:
@@ -17,57 +18,57 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Prepare archive
+      - name: Prepare project source
         shell: bash
         run: |
           set -e
-          FILE=$(find . -maxdepth 1 -type f -iname "*.jpg" | head -n 1)
 
-          if [ -z "$FILE" ]; then
-            echo "Archive not found"
+          ARCHIVE_CHANGED=false
+          if [ "$GITHUB_EVENT_NAME" = "push" ] && [ -n "$GITHUB_EVENT_BEFORE" ] && [ "$GITHUB_EVENT_BEFORE" != "0000000000000000000000000000000000000000" ]; then
+            if git diff --name-only "$GITHUB_EVENT_BEFORE" "$GITHUB_SHA" | grep -Eiq '^[^/]+\.jpg$'; then
+              ARCHIVE_CHANGED=true
+            fi
+          fi
+
+          if [ "$ARCHIVE_CHANGED" = "true" ] || [ ! -f source-view/settings.gradle.kts ]; then
+            FILE=$(find . -maxdepth 1 -type f -iname "*.jpg" | head -n 1)
+            if [ -z "$FILE" ]; then
+              echo "Archive not found and source-view is missing"
+              exit 1
+            fi
+
+            rm -rf extracted-project
+            mkdir -p extracted-project
+            cp "$FILE" orvik.zip
+            unzip -oq orvik.zip -d extracted-project
+
+            PROJECT=$(find extracted-project -type f \
+              \( -name "settings.gradle.kts" -o -name "settings.gradle" \) \
+              | head -n 1)
+            if [ -z "$PROJECT" ]; then
+              echo "Gradle project not found in archive"
+              exit 1
+            fi
+
+            mkdir -p source-view
+            rsync -a --delete --exclude='.git/' --exclude='.gradle/' --exclude='build/' --exclude='.idea/' \
+              "$(dirname "$PROJECT")"/ "$GITHUB_WORKSPACE/source-view/"
+
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add source-view/
+            if ! git diff --cached --quiet; then
+              git commit -m "Sync readable source from uploaded archive"
+              git push
+            fi
+          fi
+
+          if [ ! -f source-view/settings.gradle.kts ] && [ ! -f source-view/settings.gradle ]; then
+            echo "Readable project source is missing"
             exit 1
           fi
 
-          mkdir -p source
-          cp "$FILE" orvik.zip
-          unzip -oq orvik.zip -d source
-
-      - name: Locate project
-        shell: bash
-        run: |
-          PROJECT=$(find source -type f \
-            \( -name "settings.gradle.kts" -o -name "settings.gradle" \) \
-            | head -n 1)
-
-          if [ -z "$PROJECT" ]; then
-            echo "Gradle project not found"
-            exit 1
-          fi
-
-          echo "PROJECT_DIR=$(dirname "$PROJECT")" >> "$GITHUB_ENV"
-
-      - name: Publish readable source
-        shell: bash
-        run: |
-          set -e
-          mkdir -p source-view
-          rsync -a \
-            --exclude='.git/' \
-            --exclude='.gradle/' \
-            --exclude='build/' \
-            --exclude='.idea/' \
-            "$PROJECT_DIR"/ "$GITHUB_WORKSPACE/source-view/"
-
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add source-view/
-
-          if git diff --cached --quiet; then
-            echo "Readable source is already up to date"
-          else
-            git commit -m "Publish readable Orvik Core source"
-            git push
-          fi
+          echo "PROJECT_DIR=$GITHUB_WORKSPACE/source-view" >> "$GITHUB_ENV"
 
       - name: Set up Java
         uses: actions/setup-java@v4
