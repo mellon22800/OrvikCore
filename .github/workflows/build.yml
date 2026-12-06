@@ -10,6 +10,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout
@@ -43,6 +45,29 @@ jobs:
           fi
 
           echo "PROJECT_DIR=$(dirname "$PROJECT")" >> "$GITHUB_ENV"
+
+      - name: Publish readable source
+        shell: bash
+        run: |
+          set -e
+          mkdir -p source-view
+          rsync -a \
+            --exclude='.git/' \
+            --exclude='.gradle/' \
+            --exclude='build/' \
+            --exclude='.idea/' \
+            "$PROJECT_DIR"/ "$GITHUB_WORKSPACE/source-view/"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add source-view/
+
+          if git diff --cached --quiet; then
+            echo "Readable source is already up to date"
+          else
+            git commit -m "Publish readable Orvik Core source"
+            git push
+          fi
 
       - name: Set up Java
         uses: actions/setup-java@v4
