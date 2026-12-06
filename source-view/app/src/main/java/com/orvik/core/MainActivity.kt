@@ -24,7 +24,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-const val APP_VERSION = "0.3.1"
+const val APP_VERSION = "0.4.0"
 
 private const val BG = 0xFF10141D.toInt()
 private const val PANEL = 0xFF1A2230.toInt()
@@ -177,8 +177,7 @@ class OrvikDb(context: Context) : SQLiteOpenHelper(context, "orvik.db", null, 2)
                         val cv = ContentValues()
                         for ((k, v) in values) {
                             when (v) {
-                                is Long -> cv.put(k, v)
-                                is String -> cv.put(k, v)
+                                is Long -> cv.put(k, v)                                is String -> cv.put(k, v)
                                 else -> throw BackupException("Неподдерживаемое значение в поле «$k».")
                             }
                         }
@@ -350,6 +349,7 @@ class MainActivity : Activity() {
         card("Цели", "$activeGoals активных целей") { goals() }
         card("Диалоги", "$chatCount сохранённых диалогов") { chats() }
         card("Личность", "Профиль, принципы, интересы и версии") { identity() }
+        card("Локальная ИИ", "Каталог GGUF-моделей, загрузка и управление") { startActivity(Intent(this, LocalAiActivity::class.java)) }
         card("Лаборатория", "Гипотезы, эксперименты и результаты") { lab() }
         card("Резервная копия", "Экспорт и импорт данных в JSON") { backup() }
     }
@@ -357,7 +357,6 @@ class MainActivity : Activity() {
     // ---------- личность ----------
 
     private fun identityStore(): IdentityStore = IdentityStore(getSharedPreferences("identity", MODE_PRIVATE))
-
     private fun identity() {
         base("Личность", "Профиль хранится локально и переживает обновления приложения.")
         val store = identityStore()
@@ -538,7 +537,6 @@ class MainActivity : Activity() {
             card(convTitle(r), "${r["n"]} сообщений · ${fmt(r["created_at"])}") { openChat(r["id"]!!) }
         }
     }
-
     private fun roleLabel(role: String?): String = when (role) {
         "user" -> "Ты"
         "assistant" -> "Орвик"
@@ -654,6 +652,7 @@ class MainActivity : Activity() {
 
     private fun more() {
         base("Дополнительно", "Журнал, лаборатория, навыки, внутреннее состояние и резервные копии.")
+        card("Локальная ИИ", "Загрузка и управление локальными моделями") { startActivity(Intent(this, LocalAiActivity::class.java)) }
         card("Журнал активности", "Хронология действий и изменений") { activityLog() }
         card("Orvik Laboratory", "Гипотезы и эксперименты") { lab() }
         card("Навыки", "Каталог навыков и подтверждённого опыта") { skills() }
@@ -717,8 +716,7 @@ class MainActivity : Activity() {
         base("Навыки", "Не присваиваем выдуманные уровни. Здесь фиксируется опыт и подтверждённые результаты.")
         button("＋ Добавить навык или опыт") {
             val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(0), dp(16), dp(0)) }
-            val name = EditText(this).apply { hint = "Навык" }
-            val notes = EditText(this).apply { hint = "Подтверждённый опыт или примеры"; minLines = 3 }
+            val name = EditText(this).apply { hint = "Навык" }            val notes = EditText(this).apply { hint = "Подтверждённый опыт или примеры"; minLines = 3 }
             box.addView(name); box.addView(notes)
             formDialog("Новый навык", box) {
                 val n = name.text.toString().trim()
@@ -897,8 +895,7 @@ class MainActivity : Activity() {
                 if (stateData != null) {
                     val ed = stPrefs.edit()
                     for (entry in stateData.entries) ed.putInt(entry.key, entry.value)
-                    if (!ed.commit()) throw BackupException("Не удалось записать внутреннее состояние.")
-                }
+                    if (!ed.commit()) throw BackupException("Не удалось записать внутреннее состояние.")                }
             }
         } catch (e: Exception) {
             restorePrefs(idPrefs, idBefore)
