@@ -178,7 +178,8 @@ class OrvikDb(context: Context) : SQLiteOpenHelper(context, "orvik.db", null, 2)
                         for ((k, v) in values) {
                             when (v) {
                                 is Long -> cv.put(k, v)
-                                is String -> cv.put(k, v)                                else -> throw BackupException("Неподдерживаемое значение в поле «$k».")
+                                is String -> cv.put(k, v)
+                                else -> throw BackupException("Неподдерживаемое значение в поле «$k».")
                             }
                         }
                         val newId = d.insert(spec.name, null, cv)
@@ -357,7 +358,8 @@ class MainActivity : Activity() {
     // ---------- личность ----------
 
     private fun identityStore(): IdentityStore = IdentityStore(getSharedPreferences("identity", MODE_PRIVATE))
-    private fun identity() {        base("Личность", "Профиль хранится локально и переживает обновления приложения.")
+    private fun identity() {
+        base("Личность", "Профиль хранится локально и переживает обновления приложения.")
         val store = identityStore()
         val current = store.currentFields()
         val edits = LinkedHashMap<String, EditText>()
@@ -537,8 +539,7 @@ class MainActivity : Activity() {
         }
     }
     private fun roleLabel(role: String?): String = when (role) {        "user" -> "Ты"
-        "assistant" -> "Орвик"
-        else -> "Системное сообщение"
+        "assistant" -> "Орвик"        else -> "Системное сообщение"
     }
 
     private fun openChat(id: String) {
@@ -716,9 +717,9 @@ class MainActivity : Activity() {
             val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(0), dp(16), dp(0)) }
             val name = EditText(this).apply { hint = "Навык" }
             val notes = EditText(this).apply { hint = "Подтверждённый опыт или примеры"; minLines = 3 }
-            box.addView(name); box.addView(notes)            formDialog("Новый навык", box) {
-                val n = name.text.toString().trim()
-                if (n.isEmpty()) {
+            box.addView(name); box.addView(notes)
+            formDialog("Новый навык", box) {
+                val n = name.text.toString().trim()                if (n.isEmpty()) {
                     toast("Заполни название навыка")
                     false
                 } else {
@@ -897,8 +898,7 @@ class MainActivity : Activity() {
             }
         } catch (e: Exception) {            restorePrefs(idPrefs, idBefore)
             restorePrefs(stPrefs, stBefore)
-            toast("Импорт отменён, данные не изменены.\n${e.message ?: "неизвестная ошибка"}")
-            return
+            toast("Импорт отменён, данные не изменены.\n${e.message ?: "неизвестная ошибка"}")            return
         }
         guard("Импорт выполнен, но запись в журнал не удалась") {
             log("Импорт резервной копии", "Добавлено: ${result.added}, пропущено дубликатов: ${result.skipped}")
