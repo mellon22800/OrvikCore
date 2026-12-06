@@ -4,17 +4,22 @@ plugins {
 }
 android {
     namespace = "com.orvik.core"
-    compileSdk = 34
+    compileSdk = 36
     defaultConfig {
         applicationId = "com.orvik.core"
         minSdk = 26
         targetSdk = 33
-        versionCode = 5
-        versionName = "0.4.0"
+        versionCode = 6
+        versionName = "0.5.0"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+}
+
+dependencies {
+    implementation(project(":lib"))
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
 }
