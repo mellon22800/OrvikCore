@@ -24,7 +24,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-const val APP_VERSION = "0.4.0"
+const val APP_VERSION = "0.5.0"
 
 private const val BG = 0xFF10141D.toInt()
 private const val PANEL = 0xFF1A2230.toInt()
@@ -341,7 +341,7 @@ class MainActivity : Activity() {
     // ---------- главная ----------
 
     private fun home() {
-        base("Главная", "Локальное хранилище активно. Модель ИИ пока не подключена — приложение не имитирует ответы Орвика.")
+        base("Главная", "Локальные данные сохранены на устройстве. Чат подключается к загруженной модели.")
         val memCount = db.count("SELECT COUNT(*) FROM memories")
         val activeGoals = db.count("SELECT COUNT(*) FROM goals WHERE status!=?", arrayOf("Завершена"))
         val chatCount = db.count("SELECT COUNT(*) FROM conversations")
@@ -516,7 +516,7 @@ class MainActivity : Activity() {
     }
 
     private fun chats() {
-        base("Диалоги", "Это сохранённая история сообщений. Пока без языковой модели: ответы ИИ не подделываются.")
+        base("Диалоги", "Локальные переписки и ответы модели Orvik.")
         button("＋ Новый диалог") {
             val e = titleField("")
             formDialog("Новый диалог", e, "Создать") {
@@ -538,58 +538,8 @@ class MainActivity : Activity() {
             card(convTitle(r), "${r["n"]} сообщений · ${fmt(r["created_at"])}") { openChat(r["id"]!!) }
         }
     }
-    private fun roleLabel(role: String?): String = when (role) {        "user" -> "Ты"
-        "assistant" -> "Орвик"        else -> "Системное сообщение"
-    }
-
     private fun openChat(id: String) {
-        val conv = db.rows("SELECT * FROM conversations WHERE id=?", arrayOf(id)).firstOrNull()
-        if (conv == null) {
-            toast("Диалог не найден")
-            chats()
-            return
-        }
-        val title = convTitle(conv)
-        base(title, "История диалога. Подключение локальной модели появится в отдельном этапе.")
-        button("Переименовать диалог") {
-            val e = titleField(title)
-            formDialog("Название", e) {
-                val t = e.text.toString().trim()
-                if (t.isEmpty()) {
-                    toast("Название не может быть пустым")
-                    false
-                } else {
-                    val ok = guard("Не удалось переименовать диалог") {
-                        val cv = ContentValues()
-                        cv.put("title", t)
-                        db.update("conversations", id, cv)
-                        log("Переименован диалог", t)
-                    }
-                    if (ok) openChat(id)
-                    ok
-                }
-            }
-        }
-        button("Удалить диалог") {
-            confirmDelete("Удалить диалог и все его сообщения?") {
-                if (guard("Не удалось удалить диалог") { db.deleteConversation(id); log("Удалён диалог", title) }) chats()
-            }
-        }
-        val messages = db.rows("SELECT * FROM messages WHERE conversation_id=? ORDER BY created_at, id", arrayOf(id))
-        if (messages.isEmpty()) text("Сообщений пока нет.", MUTED, 13f)
-        messages.forEach { r -> card(roleLabel(r["role"]), r["body"] ?: "") }
-        val input = EditText(this).apply { hint = "Сообщение…"; setTextColor(TEXT); setHintTextColor(MUTED); setBackgroundColor(PANEL); minLines = 2 }
-        content.addView(input)
-        button("Сохранить сообщение") {
-            val value = input.text.toString().trim()
-            if (value.isEmpty()) {
-                toast("Введи текст сообщения")
-            } else {
-                val items = listOf("user" to value, "system" to "Сообщение сохранено. Языковая модель пока не подключена.")
-                val ok = guard("Не удалось сохранить сообщение") { db.addMessages(id.toLong(), items) }
-                if (ok) openChat(id)
-            }
-        }
+        startActivity(Intent(this, ChatActivity::class.java).putExtra(ChatActivity.EXTRA_CONVERSATION_ID, id))
     }
 
     // ---------- цели ----------
