@@ -107,7 +107,7 @@ class LocalAiActivity : Activity() {
         }
         body.addView(actions)
 
-        addText(body, "Модель загружается отдельно от APK и остаётся в хранилище приложения. Для загрузки требуется Wi-Fi; файл занимает около 2,7 ГБ. Убедись, что на устройстве достаточно свободного места.", 0xFF9AA9BC.toInt(), 12f)
+        addText(body, "Модель загружается отдельно от APK и остаётся в хранилище приложения. Для загрузки можно использовать Wi-Fi или мобильную сеть; файл занимает около 2,7 ГБ. VPN можно оставить включённым. Убедись, что на устройстве достаточно свободного места.", 0xFF9AA9BC.toInt(), 12f)
 
         val back = Button(this).apply {
             text = "Назад"
@@ -207,7 +207,7 @@ class LocalAiActivity : Activity() {
             downloadStatus == DownloadManager.STATUS_RUNNING ||
                 downloadStatus == DownloadManager.STATUS_PENDING ||
                 downloadStatus == DownloadManager.STATUS_PAUSED -> addAction("Отменить загрузку") { cancelDownload() }
-            else -> addAction("Скачать модель (только Wi-Fi)") { startDownload() }
+            else -> addAction("Скачать модель (Wi-Fi или мобильная сеть)") { startDownload() }
         }
 
         if (downloadStatus == DownloadManager.STATUS_FAILED && file.exists() && !verified) {
@@ -238,8 +238,8 @@ class LocalAiActivity : Activity() {
         val request = DownloadManager.Request(Uri.parse(model.downloadUrl))
             .setTitle("Orvik Core · ${model.name}")
             .setDescription("Загрузка GGUF-модели")
-            .setAllowedOverMetered(false)
-            .setAllowedOverRoaming(false)
+            .setAllowedOverMetered(true)
+            .setAllowedOverRoaming(true)
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
             .setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, model.fileName)
 
