@@ -52,42 +52,10 @@ jobs:
           gradle-version: "8.2.1"
 
       - name: Build APK
-        run: |
-          set -e
-          cd "$PROJECT_DIR"
-          gradle assembleDebug --no-daemon --stacktrace
-
-          APK=$(find app/build/outputs/apk/debug \
-            -type f -name "*.apk" | head -n 1)
-
-          test -n "$APK"
-
-          mkdir -p "$GITHUB_WORKSPACE/release"
-          cp "$APK" "$GITHUB_WORKSPACE/release/OrvikCore.apk"
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: OrvikCore
-          path: release/OrvikCore.apk
-          if-no-files-found: error17"
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.2.1"
-
-      - name: Build APK
         shell: bash
         run: |
           set -e
-
-          PROJECT=$(find source -type f \
-            \( -name "settings.gradle.kts" -o -name "settings.gradle" \) \
-            | head -n 1)
-
-          cd "$(dirname "$PROJECT")"
-
+          cd "$PROJECT_DIR"
           gradle assembleDebug --no-daemon --stacktrace
 
           APK=$(find app/build/outputs/apk/debug \
@@ -102,7 +70,6 @@ jobs:
           cp "$APK" "$GITHUB_WORKSPACE/release/OrvikCore.apk"
 
       - name: Upload APK
-        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: OrvikCore
