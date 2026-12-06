@@ -719,7 +719,8 @@ class MainActivity : Activity() {
             val notes = EditText(this).apply { hint = "Подтверждённый опыт или примеры"; minLines = 3 }
             box.addView(name); box.addView(notes)
             formDialog("Новый навык", box) {
-                val n = name.text.toString().trim()                if (n.isEmpty()) {
+                val n = name.text.toString().trim()
+                if (n.isEmpty()) {
                     toast("Заполни название навыка")
                     false
                 } else {
@@ -894,11 +895,14 @@ class MainActivity : Activity() {
                 if (stateData != null) {
                     val ed = stPrefs.edit()
                     for (entry in stateData.entries) ed.putInt(entry.key, entry.value)
-                    if (!ed.commit()) throw BackupException("Не удалось записать внутреннее состояние.")                }
+                    if (!ed.commit()) throw BackupException("Не удалось записать внутреннее состояние.")
+                }
             }
-        } catch (e: Exception) {            restorePrefs(idPrefs, idBefore)
+        } catch (e: Exception) {
+            restorePrefs(idPrefs, idBefore)
             restorePrefs(stPrefs, stBefore)
-            toast("Импорт отменён, данные не изменены.\n${e.message ?: "неизвестная ошибка"}")            return
+            toast("Импорт отменён, данные не изменены.\n${e.message ?: "неизвестная ошибка"}")
+            return
         }
         guard("Импорт выполнен, но запись в журнал не удалась") {
             log("Импорт резервной копии", "Добавлено: ${result.added}, пропущено дубликатов: ${result.skipped}")
