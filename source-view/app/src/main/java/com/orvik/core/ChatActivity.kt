@@ -189,7 +189,7 @@ class ChatActivity : Activity() {
                     engine = AiChat.getInferenceEngine(applicationContext)
                     val state = withTimeout(180_000L) {
                         engine.state.first {
-                            it is InferenceEngine.State.Initialized || it is InferenceEngine.State.Error
+                            it is InferenceEngine.State.Initialized || it is InferenceEngine.State.ModelReady || it is InferenceEngine.State.Error
                         }
                     }
                     if (state is InferenceEngine.State.Error) {
