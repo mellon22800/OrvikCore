@@ -210,7 +210,11 @@ class LocalAiActivity : Activity() {
             else -> addAction("Скачать модель (только Wi-Fi)") { startDownload() }
         }
 
-        if (file.exists() && !verified && !verifying && downloadStatus != DownloadManager.STATUS_RUNNING) {
+        if (downloadStatus == DownloadManager.STATUS_FAILED && file.exists() && !verified) {
+            file.delete()
+        }
+        if (file.exists() && !verified && !verifying && !isDownloadActive() &&
+            downloadStatus != DownloadManager.STATUS_FAILED) {
             verifyModel()
         }
     }
