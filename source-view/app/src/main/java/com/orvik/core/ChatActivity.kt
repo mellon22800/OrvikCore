@@ -269,9 +269,12 @@ class ChatActivity : Activity() {
                             val speaker = if (row["role"] == "assistant") "Орвик" else "Пользователь"
                             "$speaker: ${(row["body"] ?: "").take(700)}"
                         }
-                        val savedMemories = OrvikDb(this@ChatActivity).use { memoryDb ->
+                        val memoryDb = OrvikDb(this@ChatActivity)
+                        val savedMemories = try {
                             memoryDb.rows("SELECT category, title, body FROM memories ORDER BY created_at DESC, id DESC LIMIT 12")
                                 .joinToString("\n") { row -> "• ${row["category"]}: ${row["title"]} — ${(row["body"] ?: "").take(260)}" }
+                        } finally {
+                            memoryDb.close()
                         }
                         val systemPrompt = buildString {
                             append("Ты — Орвик, локальный ИИ-помощник внутри Orvik Core. ")
