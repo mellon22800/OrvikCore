@@ -10,11 +10,11 @@ import android.widget.TextView
 
 /** Первый вход в комнату Орвика. Пока это обзорный экран-заглушка без управления объектами. */
 class RoomActivity : Activity() {
-    private val bg = 0xFF0D0B14.toInt()
-    private val panel = 0xFF191426.toInt()
+    private val bg = 0xFF090D19.toInt()
+    private val panel = 0xFF151C2B.toInt()
     private val textColor = 0xFFF4F0FA.toInt()
-    private val muted = 0xFFA69BB8.toInt()
-    private val accent = 0xFFB58AFF.toInt()
+    private val muted = 0xFF9AA5B5.toInt()
+    private val accent = 0xFF79D8F5.toInt()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -44,7 +44,7 @@ class RoomActivity : Activity() {
             textSize = 10f
             typeface = Typeface.DEFAULT_BOLD
             setPadding(dp(10), dp(7), dp(10), dp(7))
-            background = rounded(0xFF302344.toInt(), 30)
+            background = rounded(0xFF24364A.toInt(), 30)
         }
         top.addView(observer)
         root.addView(top)
@@ -63,10 +63,10 @@ class RoomActivity : Activity() {
             setPadding(dp(22), dp(24), dp(22), dp(24))
             background = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
-                intArrayOf(0xFF211A31.toInt(), 0xFF11101B.toInt(), 0xFF241936.toInt())
+                intArrayOf(0xFF182333.toInt(), 0xFF111827.toInt(), 0xFF151C2B.toInt())
             ).apply {
                 cornerRadius = dp(26).toFloat()
-                setStroke(dp(1), 0xFF49365F.toInt())
+                setStroke(dp(1), 0xFF29364A.toInt())
             }
         }
         val symbol = TextView(this).apply {
@@ -115,7 +115,7 @@ class RoomActivity : Activity() {
             textSize = 15f
             gravity = Gravity.CENTER
             setPadding(dp(16), dp(15), dp(16), dp(15))
-            background = rounded(0xFF35264C.toInt(), 18)
+            background = rounded(0xFF24364A.toInt(), 18)
             isClickable = true
             isFocusable = true
             setOnClickListener { finish() }
