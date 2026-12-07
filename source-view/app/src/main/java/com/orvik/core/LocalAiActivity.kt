@@ -70,20 +70,21 @@ class LocalAiActivity : Activity() {
     private fun buildUi() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(0xFF10141D.toInt())
+            setBackgroundColor(0xFF0D0B14.toInt())
         }
         val header = TextView(this).apply {
             text = "ЛОКАЛЬНАЯ ИИ"
-            setTextColor(0xFFEAF0F8.toInt())
+            setTextColor(0xFFF4F0FA.toInt())
             textSize = 21f
-            setPadding(dp(20), dp(22), dp(16), dp(18))
+            setPadding(dp(20), dp(24), dp(16), dp(20))
+            background = android.graphics.drawable.GradientDrawable().apply { setColor(0xFF241A38.toInt()); cornerRadius = dp(22).toFloat() }
         }
         root.addView(header)
 
         val scroll = ScrollView(this)
         val body = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(4), dp(16), dp(24))
+            setPadding(dp(16), dp(8), dp(16), dp(24))
         }
         scroll.addView(body)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
@@ -118,12 +119,14 @@ class LocalAiActivity : Activity() {
         setContentView(root)
     }
 
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
+
     private fun addText(parent: LinearLayout, value: String, color: Int, size: Float): TextView {
         val view = TextView(this).apply {
             text = value
             setTextColor(color)
             textSize = size
-            setPadding(dp(6), dp(7), dp(6), dp(7))
+            setPadding(dp(8), dp(9), dp(8), dp(9))
         }
         parent.addView(view)
         return view
@@ -133,6 +136,9 @@ class LocalAiActivity : Activity() {
         val button = Button(this).apply {
             text = label
             isAllCaps = false
+            textSize = 14f
+            setTextColor(0xFFF4F0FA.toInt())
+            background = android.graphics.drawable.GradientDrawable().apply { setColor(0xFF35264C.toInt()); cornerRadius = dp(16).toFloat(); setStroke(dp(1), 0xFF594071.toInt()) }
             setOnClickListener { action() }
         }
         actions.addView(button, LinearLayout.LayoutParams(-1, -2))
