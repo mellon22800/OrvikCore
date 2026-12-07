@@ -2,6 +2,9 @@ package com.orvik.core
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
@@ -24,7 +27,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-const val APP_VERSION = "0.5.0"
+const val APP_VERSION = "0.7.0"
 
 private const val BG = 0xFF0D0B14.toInt()
 private const val PANEL = 0xFF191426.toInt()
@@ -217,6 +220,7 @@ class MainActivity : Activity() {
     private val dateFmt = SimpleDateFormat("dd.MM.yyyy HH:mm", Locale("ru"))
     private val createBackup = 501
     private val openBackup = 502
+    private val requestNotifications = 701
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -613,11 +617,66 @@ class MainActivity : Activity() {
     private fun more() {
         base("Дополнительно", "Журнал, лаборатория, навыки, внутреннее состояние и резервные копии.")
         card("Локальная ИИ", "Загрузка и управление локальными моделями") { startActivity(Intent(this, LocalAiActivity::class.java)) }
+        card("Инициативность Орвика", "Настройка самостоятельных сообщений и уведомлений") { initiative() }
         card("Журнал активности", "Хронология действий и изменений") { activityLog() }
         card("Orvik Laboratory", "Гипотезы и эксперименты") { lab() }
         card("Навыки", "Каталог навыков и подтверждённого опыта") { skills() }
         card("Внутреннее состояние", "Экспериментальные вычислительные параметры") { state() }
         card("Резервная копия", "Экспорт или импорт JSON") { backup() }
+    }
+
+    private fun initiative() {
+        base("Инициативность", "Орвик может сам сформировать сообщение локальной моделью и прислать уведомление. Функция работает на устройстве.")
+        val prefs = getSharedPreferences("initiative", MODE_PRIVATE)
+        val enabled = prefs.getBoolean("enabled", false)
+        val interval = prefs.getInt("interval_hours", 12).coerceIn(6, 24)
+        card("Состояние", if (enabled) "Включено · примерно раз в $interval ч" else "Выключено")
+        card("Ограничения", "Тихие часы: 23:00–08:00. Проверка откладывается при низком заряде и пока приложение открыто. Нужна загруженная и выбранная локальная модель.")
+        button(if (enabled) "Выключить инициативность" else "Разрешить Орвику писать первым") {
+            if (enabled) {
+                InitiativeScheduler.disable(this)
+                log("Инициативность отключена", "Самостоятельные сообщения выключены")
+                initiative()
+            } else if (Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), requestNotifications)
+            } else {
+                enableInitiative()
+            }
+        }
+        button("Изменить интервал · $interval ч") {
+            val choices = arrayOf("Раз в 6 часов", "Раз в 12 часов", "Раз в 24 часа")
+            val values = intArrayOf(6, 12, 24)
+            val selected = values.indexOf(interval).coerceAtLeast(0)
+            AlertDialog.Builder(this).setTitle("Частота сообщений")
+                .setSingleChoiceItems(choices, selected) { dialog, which ->
+                    val chosen = values[which]
+                    prefs.edit().putInt("interval_hours", chosen).apply()
+                    if (enabled) InitiativeScheduler.enable(this, chosen)
+                    dialog.dismiss()
+                    initiative()
+                }.setNegativeButton("Отмена", null).show()
+        }
+        text("Сообщения создаются локальной моделью. Если модель не выбрана или уведомления запрещены, Орвик не будет отправлять сообщения.", MUTED, 12f)
+    }
+
+    private fun enableInitiative() {
+        val interval = getSharedPreferences("initiative", MODE_PRIVATE).getInt("interval_hours", 12)
+        InitiativeScheduler.enable(this, interval)
+        log("Инициативность включена", "Орвик сможет писать первым примерно раз в $interval ч")
+        toast("Инициативность включена")
+        initiative()
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == requestNotifications) {
+            if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
+                enableInitiative()
+            } else {
+                toast("Без разрешения на уведомления Орвик не сможет сообщить о новом сообщении")
+            }
+        }
     }
 
     private fun log(title: String, details: String) {
