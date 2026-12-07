@@ -119,8 +119,6 @@ class LocalAiActivity : Activity() {
         setContentView(root)
     }
 
-    private fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
-
     private fun addText(parent: LinearLayout, value: String, color: Int, size: Float): TextView {
         val view = TextView(this).apply {
             text = value
