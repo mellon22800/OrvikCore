@@ -66,7 +66,7 @@ object InitiativeScheduler {
             .build()
         WorkManager.getInstance(context).enqueueUniqueWork(
             INITIATIVE_TEST_WORK,
-            ExistingWorkPolicy.REPLACE,
+            ExistingWorkPolicy.KEEP,
             request
         )
     }
@@ -140,6 +140,7 @@ class InitiativeWorker(
                     }
                 }
                 val message = generated.toString().trim().take(1800)
+                if (message.equals("[NO_MESSAGE]", ignoreCase = true)) return@run -1L
                 if (message.length < 20) throw IllegalStateException("Модель не сформировала содержательное сообщение.")
 
                 val values = ContentValues().apply {
@@ -151,7 +152,7 @@ class InitiativeWorker(
                 prefs.edit().putLong("last_sent_at", System.currentTimeMillis()).apply()
                 id
             }
-            showNotification(conversationId, db)
+            if (conversationId > 0L) showNotification(conversationId, db)
             return Result.success()
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
