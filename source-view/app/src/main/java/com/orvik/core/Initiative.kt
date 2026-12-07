@@ -23,7 +23,6 @@ import com.arm.aichat.InferenceEngine
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
 import java.util.Calendar
 import java.util.concurrent.TimeUnit
@@ -85,8 +84,14 @@ class InitiativeWorker(
     params: WorkerParameters
 ) : CoroutineWorker(appContext, params) {
 
-    override suspend fun doWork(): Result = OrvikInferenceGate.mutex.withLock {
-        runInitiative()
+    override suspend fun doWork(): Result {
+        if (isChatActivityAlive()) return Result.success()
+        if (!OrvikInferenceGate.mutex.tryLock()) return Result.success()
+        return try {
+            runInitiative()
+        } finally {
+            OrvikInferenceGate.mutex.unlock()
+        }
     }
 
     private suspend fun runInitiative(): Result {
