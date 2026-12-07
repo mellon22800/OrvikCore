@@ -39,11 +39,13 @@ private data class ChatAttachment(val uri: Uri, val name: String, val mime: Stri
 
 class ChatActivity : Activity() {
     private val bg = 0xFF090D19.toInt()
-    private val panel = 0xFF202633.toInt()
-    private val textColor = 0xFFF1F6FC.toInt()
+    private val panel = 0xFF202A3A.toInt()
+    private val textColor = 0xFFF4F0FA.toInt()
     private val muted = 0xFF9AA5B5.toInt()
     private val accent = 0xFF79D8F5.toInt()
-    private val userBubble = 0xFF1C3342.toInt()
+    private val userBubble = 0xFF20394A.toInt()
+    private val botBubble = 0xFF182333.toInt()
+    private val line = 0xFF29364A.toInt()
 
     private lateinit var db: OrvikDb
     private lateinit var messageList: LinearLayout
@@ -149,13 +151,13 @@ class ChatActivity : Activity() {
             background = GradientDrawable().apply {
                 setColor(panel)
                 cornerRadius = dp(28).toFloat()
-                setStroke(dp(1), 0xFF315064.toInt())
+                setStroke(dp(1), line)
             }
         }
         input = EditText(this).apply {
             hint = "Спросить что угодно"
             setTextColor(textColor)
-            setHintTextColor(0xFF9A9A9A.toInt())
+            setHintTextColor(muted)
             setBackgroundColor(android.graphics.Color.TRANSPARENT)
             setPadding(dp(12), dp(8), dp(8), dp(8))
             minLines = 1
@@ -197,7 +199,7 @@ class ChatActivity : Activity() {
         composerOuter.addView(composer)
         val footnote = TextView(this).apply {
             text = "Орвик может ошибаться. Проверяй важную информацию."
-            setTextColor(0xFF858585.toInt())
+            setTextColor(muted)
             textSize = 10f
             gravity = Gravity.CENTER
             setPadding(0, dp(7), 0, dp(5))
@@ -413,7 +415,7 @@ class ChatActivity : Activity() {
             val chip = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                background = GradientDrawable().apply { setColor(0xFF3A3A3A.toInt()); cornerRadius = dp(14).toFloat() }
+                background = GradientDrawable().apply { setColor(panel); cornerRadius = dp(14).toFloat() }
                 setPadding(dp(8), dp(5), dp(8), dp(5))
             }
             if (item.mime.startsWith("image/")) {
@@ -538,12 +540,11 @@ class ChatActivity : Activity() {
         }
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(if (isUser) dp(14) else 0, dp(9), if (isUser) dp(14) else 0, dp(9))
-            if (isUser) {
-                background = GradientDrawable().apply {
-                    setColor(userBubble)
-                    cornerRadius = dp(22).toFloat()
-                }
+            setPadding(dp(14), dp(11), dp(14), dp(11))
+            background = GradientDrawable().apply {
+                setColor(if (isUser) userBubble else botBubble)
+                cornerRadius = dp(22).toFloat()
+                setStroke(dp(1), line)
             }
         }
         val body = TextView(this).apply {
@@ -609,7 +610,7 @@ class ChatActivity : Activity() {
         GradientDrawable().apply {
             setColor(color)
             cornerRadius = dp(radiusDp).toFloat()
-            setStroke(dp(1), 0xFF3A2D4D.toInt())
+            setStroke(dp(1), line)
         }
 
     private fun dp(value: Int): Int =
