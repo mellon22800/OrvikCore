@@ -1,7 +1,6 @@
 package com.orvik.core
 
 import android.Manifest
-import android.app.ActivityManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -11,6 +10,9 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.work.Constraints
+import androidx.work.Data
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
@@ -25,6 +27,7 @@ import java.util.Calendar
 import java.util.concurrent.TimeUnit
 
 private const val INITIATIVE_WORK = "orvik_initiative_periodic"
+private const val INITIATIVE_TEST_WORK = "orvik_initiative_test"
 private const val INITIATIVE_CHANNEL = "orvik_initiative"
 private const val INITIATIVE_NOTIFICATION_ID = 7301
 
@@ -50,6 +53,18 @@ object InitiativeScheduler {
         )
     }
 
+    fun runNow(context: Context) {
+        val request = OneTimeWorkRequestBuilder<InitiativeWorker>()
+            .setInputData(Data.Builder().putBoolean("force", true).build())
+            .setConstraints(Constraints.Builder().setRequiresBatteryNotLow(true).build())
+            .build()
+        WorkManager.getInstance(context).enqueueUniqueWork(
+            INITIATIVE_TEST_WORK,
+            ExistingWorkPolicy.REPLACE,
+            request
+        )
+    }
+
     fun disable(context: Context) {
         context.getSharedPreferences("initiative", Context.MODE_PRIVATE).edit()
             .putBoolean("enabled", false)
@@ -68,11 +83,12 @@ class InitiativeWorker(
         if (!prefs.getBoolean("enabled", false)) return Result.success()
         if (!hasNotificationPermission()) return Result.success()
         if (isQuietHours()) return Result.success()
-        if (isAppInForeground() || isChatActivityAlive()) return Result.retry()
+        if (isChatActivityAlive()) return Result.retry()
 
         val intervalMs = prefs.getInt("interval_hours", 12).coerceIn(6, 24) * 60L * 60L * 1000L
         val now = System.currentTimeMillis()
-        if (now - prefs.getLong("last_sent_at", 0L) < intervalMs) return Result.success()
+        val minimumGap = if (inputData.getBoolean("force", false)) 15L * 60L * 1000L else intervalMs
+        if (now - prefs.getLong("last_sent_at", 0L) < minimumGap) return Result.success()
 
         val modelPrefs = applicationContext.getSharedPreferences("local_models", Context.MODE_PRIVATE)
         val activeId = modelPrefs.getString("active_model", null)
@@ -194,15 +210,6 @@ class InitiativeWorker(
         val pid = applicationContext.getSharedPreferences("local_engine", Context.MODE_PRIVATE)
             .getInt("chat_activity_pid", -1)
         return pid == android.os.Process.myPid()
-    }
-
-    private fun isAppInForeground(): Boolean {
-        val manager = applicationContext.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
-        val processName = applicationContext.applicationInfo.processName
-        return manager.runningAppProcesses?.any {
-            it.processName == processName &&
-                it.importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
-        } == true
     }
 
     private fun hasNotificationPermission(): Boolean {
