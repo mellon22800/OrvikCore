@@ -29,11 +29,11 @@ import java.util.Locale
 
 const val APP_VERSION = "0.7.0"
 
-private const val BG = 0xFF0D0B14.toInt()
-private const val PANEL = 0xFF191426.toInt()
+private const val BG = 0xFF090D19.toInt()
+private const val PANEL = 0xFF202633.toInt()
 private const val TEXT = 0xFFF4F0FA.toInt()
-private const val MUTED = 0xFFA69BB8.toInt()
-private const val ACCENT = 0xFFB58AFF.toInt()
+private const val MUTED = 0xFF9AA5B5.toInt()
+private const val ACCENT = 0xFF79D8F5.toInt()
 private const val MAX_IMPORT_BYTES = 30 * 1024 * 1024
 private const val MESSAGES_INDEX_SQL =
     "CREATE INDEX IF NOT EXISTS idx_messages_conversation ON messages(conversation_id, created_at, id)"
@@ -227,10 +227,10 @@ class MainActivity : Activity() {
         db = OrvikDb(this)
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(BG) }
         header = TextView(this).apply {
-            text = "ORVIK CORE  •  $APP_VERSION\nФундамент личности и памяти"
-            setTextColor(TEXT); textSize = 20f; typeface = Typeface.DEFAULT_BOLD
+            text = "ORVIK  •  $APP_VERSION\nТвой локальный помощник"
+            setTextColor(TEXT); textSize = 22f; typeface = Typeface.DEFAULT_BOLD
             setPadding(dp(20), dp(24), dp(16), dp(20))
-            background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(0xFF241A38.toInt(), BG)).apply { cornerRadius = dp(22).toFloat() }
+            background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(0xFF192A3A.toInt(), BG)).apply { cornerRadius = dp(26).toFloat(); setStroke(dp(1), 0xFF29394A.toInt()) }
         }
         val headerLp = LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(12), dp(12), dp(12), dp(8)) }
         root.addView(header, headerLp)
@@ -238,15 +238,23 @@ class MainActivity : Activity() {
         content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(4), dp(14), dp(24)) }
         scroll.addView(content)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        val nav = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(dp(5), dp(5), dp(5), dp(5)); background = GradientDrawable().apply { setColor(PANEL); cornerRadius = dp(20).toFloat() } }
-        listOf("Главная", "Личность", "Память", "Чаты", "Цели", "Ещё").forEach { label ->
+        val nav = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(dp(7), dp(6), dp(7), dp(6)); background = GradientDrawable().apply { setColor(0xFF101725.toInt()); cornerRadius = dp(22).toFloat(); setStroke(dp(1), 0xFF263447.toInt()) } }
+        listOf("Настройки", "Помощник", "Канал").forEach { label ->
+            val active = label == when (screen) { "Помощник" -> "Помощник"; "Канал" -> "Канал"; else -> "Настройки" }
             val b = Button(this).apply {
-                text = label; textSize = 10f; isAllCaps = false; minWidth = 0; setPadding(dp(2), 0, dp(2), 0)
-                setTextColor(if (screen == label) ACCENT else MUTED)
-                background = GradientDrawable().apply { setColor(if (screen == label) 0xFF302344.toInt() else PANEL); cornerRadius = dp(14).toFloat() }
-                setOnClickListener { show(label) }
+                text = when(label) { "Настройки" -> "◉\\nНастройки"; "Помощник" -> "☻\\nПомощник"; else -> "➤\\nКанал" }
+                textSize = 12f; isAllCaps = false; minWidth = 0; minHeight = dp(66); setPadding(dp(2), dp(5), dp(2), dp(5))
+                setTextColor(if (active) ACCENT else MUTED)
+                background = GradientDrawable().apply { setColor(if (active) 0xFF1C3342.toInt() else 0x00101725); cornerRadius = dp(18).toFloat() }
+                setOnClickListener {
+                    when(label) {
+                        "Настройки" -> show("Главная")
+                        "Помощник" -> startActivity(Intent(this@MainActivity, ChatActivity::class.java))
+                        "Канал" -> show("Ещё")
+                    }
+                }
             }
-            nav.addView(b, LinearLayout.LayoutParams(0, dp(56), 1f))
+            nav.addView(b, LinearLayout.LayoutParams(0, dp(70), 1f))
         }
         root.addView(nav)
         setContentView(root)
@@ -270,7 +278,7 @@ class MainActivity : Activity() {
     private fun card(title: String, detail: String, action: (() -> Unit)? = null) {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(12), dp(14), dp(12))
-            background = GradientDrawable().apply { setColor(PANEL); cornerRadius = dp(18).toFloat(); setStroke(dp(1), 0xFF302642.toInt()) }
+            background = GradientDrawable().apply { setColor(PANEL); cornerRadius = dp(18).toFloat(); setStroke(dp(1), 0xFF2A3A4B.toInt()) }
             val t = TextView(this@MainActivity).apply { text = title; setTextColor(TEXT); textSize = 17f; typeface = Typeface.DEFAULT_BOLD }
             val d = TextView(this@MainActivity).apply { text = detail; setTextColor(MUTED); textSize = 13f; setPadding(dp(0), dp(5), dp(0), dp(0)) }
             addView(t); addView(d)
@@ -288,7 +296,7 @@ class MainActivity : Activity() {
         val b = Button(this).apply {
             text = label; isAllCaps = false; textSize = 14f; typeface = Typeface.DEFAULT_BOLD
             setTextColor(TEXT); setPadding(dp(16), dp(10), dp(16), dp(10))
-            background = GradientDrawable().apply { setColor(0xFF35264C.toInt()); cornerRadius = dp(16).toFloat(); setStroke(dp(1), 0xFF594071.toInt()) }
+            background = GradientDrawable().apply { setColor(0xFF1C3A4A.toInt()); cornerRadius = dp(18).toFloat(); setStroke(dp(1), 0xFF356176.toInt()) }
             setOnClickListener { animate().scaleX(0.98f).scaleY(0.98f).setDuration(70).withEndAction { animate().scaleX(1f).scaleY(1f).setDuration(90).start(); action() }.start() }
         }
         val lp = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, dp(4), 0, dp(6)) }
