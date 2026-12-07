@@ -390,6 +390,51 @@ class MainActivity : Activity() {
             }
             content.addView(e); edits[key] = e
         }
+        text("Настройки характера Орвика", ACCENT, 16f)
+        text("Ползунки влияют на стиль ответов локальной модели.", MUTED, 12f)
+        val personalityPrefs = getSharedPreferences("personality", MODE_PRIVATE)
+        val sliderSpecs = listOf(
+            Triple("Дружелюбие", "friendliness", 65),
+            Triple("Энтузиазм", "enthusiasm", 45),
+            Triple("Юмор", "humor", 45),
+            Triple("Любознательность", "curiosity", 70),
+            Triple("Самостоятельность", "independence", 65),
+            Triple("Подробность", "detail", 45),
+            Triple("Инициативность", "initiative", 40)
+        )
+        for ((label, key, defaultValue) in sliderSpecs) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(12), dp(8), dp(12), dp(8))
+                background = GradientDrawable().apply {
+                    setColor(PANEL); cornerRadius = dp(14).toFloat()
+                    setStroke(dp(1), 0xFF302642.toInt())
+                }
+            }
+            val valueLabel = TextView(this).apply {
+                setTextColor(TEXT); textSize = 14f
+                text = "$label · ${personalityPrefs.getInt(key, defaultValue)}%"
+            }
+            val seek = SeekBar(this).apply {
+                max = 100
+                progress = personalityPrefs.getInt(key, defaultValue).coerceIn(0, 100)
+                progressTintList = android.content.res.ColorStateList.valueOf(ACCENT)
+                thumbTintList = android.content.res.ColorStateList.valueOf(ACCENT)
+                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(bar: SeekBar?, value: Int, fromUser: Boolean) {
+                        valueLabel.text = "$label · $value%"
+                        if (fromUser) personalityPrefs.edit().putInt(key, value).apply()
+                    }
+                    override fun onStartTrackingTouch(bar: SeekBar?) {}
+                    override fun onStopTrackingTouch(bar: SeekBar?) {}
+                })
+            }
+            row.addView(valueLabel)
+            row.addView(seek)
+            content.addView(row, LinearLayout.LayoutParams(-1, -2).apply {
+                setMargins(0, dp(3), 0, dp(5))
+            })
+        }
         button("Сохранить новую версию личности") {
             val raw = LinkedHashMap<String, String>()
             for (entry in edits.entries) raw[entry.key] = entry.value.text.toString()
