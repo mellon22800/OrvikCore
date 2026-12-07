@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.sync.withLock
 import java.io.File
 
 class ChatActivity : Activity() {
@@ -47,6 +48,7 @@ class ChatActivity : Activity() {
     private var conversationId = -1L
     private var ready = false
     private var sending = false
+    private var engineLockHeld = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -176,6 +178,8 @@ class ChatActivity : Activity() {
 
     private fun prepareEngine() {
         scope.launch {
+            OrvikInferenceGate.mutex.lock()
+            engineLockHeld = true
             try {
                 val modelPrefs = getSharedPreferences("local_models", MODE_PRIVATE)
                 val activeId = modelPrefs.getString("active_model", null)
@@ -369,6 +373,10 @@ class ChatActivity : Activity() {
 
     override fun onDestroy() {
         scope.cancel()
+        if (engineLockHeld) {
+            engineLockHeld = false
+            OrvikInferenceGate.mutex.unlock()
+        }
         val enginePrefs = getSharedPreferences("local_engine", MODE_PRIVATE)
         if (enginePrefs.getInt("chat_activity_pid", -1) == android.os.Process.myPid()) {
             enginePrefs.edit().remove("chat_activity_pid").apply()
