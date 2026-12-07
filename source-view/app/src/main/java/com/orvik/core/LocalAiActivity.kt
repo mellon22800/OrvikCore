@@ -70,14 +70,14 @@ class LocalAiActivity : Activity() {
     private fun buildUi() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(0xFF0D0B14.toInt())
+            setBackgroundColor(0xFF090D19.toInt())
         }
         val header = TextView(this).apply {
-            text = "ЛОКАЛЬНАЯ ИИ"
-            setTextColor(0xFFF4F0FA.toInt())
+            text = "ЛОКАЛЬНАЯ МОДЕЛЬ"
+            setTextColor(0xFFF1F6FC.toInt())
             textSize = 21f
             setPadding(dp(20), dp(24), dp(16), dp(20))
-            background = android.graphics.drawable.GradientDrawable().apply { setColor(0xFF241A38.toInt()); cornerRadius = dp(22).toFloat() }
+            background = android.graphics.drawable.GradientDrawable().apply { setColor(0xFF192A3A.toInt()); cornerRadius = dp(22).toFloat() }
         }
         root.addView(header)
 
@@ -89,26 +89,26 @@ class LocalAiActivity : Activity() {
         scroll.addView(body)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
-        addText(body, "Каталог моделей", 0xFFB58AFF.toInt(), 17f)
-        addText(body, model.name, 0xFFF4F0FA.toInt(), 19f)
-        addText(body, model.description, 0xFFA69BB8.toInt(), 14f)
-        addText(body, "Формат: GGUF · Размер: 2,52 ГиБ · Лицензия: ${model.license}", 0xFFA69BB8.toInt(), 12f)
-        addText(body, "Источник: Hugging Face · SHA-256 проверяется после загрузки.", 0xFFA69BB8.toInt(), 12f)
+        addText(body, "Каталог моделей", 0xFF79D8F5.toInt(), 17f)
+        addText(body, model.name, 0xFFF1F6FC.toInt(), 19f)
+        addText(body, model.description, 0xFF9AA5B5.toInt(), 14f)
+        addText(body, "Формат: GGUF · Размер: 2,52 ГиБ · Лицензия: ${model.license}", 0xFF9AA5B5.toInt(), 12f)
+        addText(body, "Источник: Hugging Face · SHA-256 проверяется после загрузки.", 0xFF9AA5B5.toInt(), 12f)
 
-        statusText = addText(body, "Проверка состояния…", 0xFFF4F0FA.toInt(), 14f)
+        statusText = addText(body, "Проверка состояния…", 0xFFF1F6FC.toInt(), 14f)
         progressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 1000
             progress = 0
         }
         body.addView(progressBar, LinearLayout.LayoutParams(-1, dp(12)))
-        progressText = addText(body, "", 0xFFA69BB8.toInt(), 12f)
+        progressText = addText(body, "", 0xFF9AA5B5.toInt(), 12f)
         actions = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(0, dp(10), 0, 0)
         }
         body.addView(actions)
 
-        addText(body, "Модель загружается отдельно от APK и остаётся в хранилище приложения. Для загрузки можно использовать Wi-Fi или мобильную сеть; файл занимает около 2,7 ГБ. VPN можно оставить включённым. Убедись, что на устройстве достаточно свободного места.", 0xFFA69BB8.toInt(), 12f)
+        addText(body, "Модель загружается отдельно от APK и остаётся в хранилище приложения. Для загрузки можно использовать Wi-Fi или мобильную сеть; файл занимает около 2,7 ГБ. VPN можно оставить включённым. Убедись, что на устройстве достаточно свободного места.", 0xFF9AA5B5.toInt(), 12f)
 
         val back = Button(this).apply {
             text = "Назад"
@@ -135,8 +135,8 @@ class LocalAiActivity : Activity() {
             text = label
             isAllCaps = false
             textSize = 14f
-            setTextColor(0xFFF4F0FA.toInt())
-            background = android.graphics.drawable.GradientDrawable().apply { setColor(0xFF35264C.toInt()); cornerRadius = dp(16).toFloat(); setStroke(dp(1), 0xFF594071.toInt()) }
+            setTextColor(0xFFF1F6FC.toInt())
+            background = android.graphics.drawable.GradientDrawable().apply { setColor(0xFF1C3A4A.toInt()); cornerRadius = dp(18).toFloat(); setStroke(dp(1), 0xFF356176.toInt()) }
             setOnClickListener { action() }
         }
         actions.addView(button, LinearLayout.LayoutParams(-1, -2))
@@ -172,14 +172,14 @@ class LocalAiActivity : Activity() {
                 downloadStatus == DownloadManager.STATUS_PENDING ||
                 downloadStatus == DownloadManager.STATUS_PAUSED -> {
                 statusText.text = when (downloadStatus) {
-                    DownloadManager.STATUS_PAUSED -> "Загрузка приостановлена. Возможно, ожидается Wi-Fi."
+                    DownloadManager.STATUS_PAUSED -> "Загрузка приостановлена. Проверь интернет и свободное место."
                     DownloadManager.STATUS_PENDING -> "Загрузка ожидает запуска…"
                     else -> "Загрузка модели…"
                 }
             }
             downloadStatus == DownloadManager.STATUS_FAILED -> {
                 val reason = queryFailureReason(id)
-                statusText.text = "Загрузка не удалась. Код ошибки: $reason"
+                statusText.text = "Загрузка оборвалась (код $reason). Можно запустить повторно. Проверь интернет, VPN и свободное место."
             }
             file.exists() && !verified -> {
                 statusText.text = "Файл найден, но ещё не подтверждён. Запускаю проверку…"
@@ -214,9 +214,6 @@ class LocalAiActivity : Activity() {
             else -> addAction("Скачать модель (Wi-Fi или мобильная сеть)") { startDownload() }
         }
 
-        if (downloadStatus == DownloadManager.STATUS_FAILED && file.exists() && !verified) {
-            file.delete()
-        }
         if (file.exists() && !verified && !verifying && !isDownloadActive() &&
             downloadStatus != DownloadManager.STATUS_FAILED) {
             verifyModel()
