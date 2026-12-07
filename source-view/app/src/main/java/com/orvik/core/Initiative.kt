@@ -76,6 +76,7 @@ object InitiativeScheduler {
             .putBoolean("enabled", false)
             .apply()
         WorkManager.getInstance(context).cancelUniqueWork(INITIATIVE_WORK)
+        WorkManager.getInstance(context).cancelUniqueWork(INITIATIVE_TEST_WORK)
     }
 }
 
