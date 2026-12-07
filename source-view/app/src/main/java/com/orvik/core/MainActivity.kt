@@ -365,6 +365,7 @@ class MainActivity : Activity() {
         card("Цели", "$activeGoals активных целей") { goals() }
         card("Диалоги", "$chatCount сохранённых диалогов") { chats() }
         card("Личность", "Профиль, принципы, интересы и версии") { identity() }
+        card("Комната Орвика", "Войти как наблюдатель · личное пространство Орвика") { startActivity(Intent(this, RoomActivity::class.java)) }
         card("Локальная ИИ", "Каталог GGUF-моделей, загрузка и управление") { startActivity(Intent(this, LocalAiActivity::class.java)) }
         card("Лаборатория", "Гипотезы, эксперименты и результаты") { lab() }
         card("Резервная копия", "Экспорт и импорт данных в JSON") { backup() }
