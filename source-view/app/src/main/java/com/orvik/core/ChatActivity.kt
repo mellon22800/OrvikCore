@@ -56,6 +56,8 @@ class ChatActivity : Activity() {
             return
         }
         db = OrvikDb(this)
+        getSharedPreferences("local_engine", MODE_PRIVATE).edit()
+            .putInt("chat_activity_pid", android.os.Process.myPid()).apply()
         buildUi()
         loadHistory()
         prepareEngine()
@@ -367,6 +369,10 @@ class ChatActivity : Activity() {
 
     override fun onDestroy() {
         scope.cancel()
+        val enginePrefs = getSharedPreferences("local_engine", MODE_PRIVATE)
+        if (enginePrefs.getInt("chat_activity_pid", -1) == android.os.Process.myPid()) {
+            enginePrefs.edit().remove("chat_activity_pid").apply()
+        }
         db.close()
         super.onDestroy()
     }
