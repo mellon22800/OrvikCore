@@ -10,6 +10,7 @@
         android:usesCleartextTraffic="false">
         <activity android:name=".LocalAiActivity" android:exported="false"/>
         <activity android:name=".ChatActivity" android:exported="false" android:windowSoftInputMode="adjustResize"/>
+        <activity android:name=".RoomActivity" android:exported="false"/>
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
