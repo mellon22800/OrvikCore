@@ -631,7 +631,7 @@ class MainActivity : Activity() {
         val enabled = prefs.getBoolean("enabled", false)
         val interval = prefs.getInt("interval_hours", 12).coerceIn(6, 24)
         card("Состояние", if (enabled) "Включено · примерно раз в $interval ч" else "Выключено")
-        card("Ограничения", "Тихие часы: 23:00–08:00. Проверка откладывается при низком заряде и пока приложение открыто. Нужна загруженная и выбранная локальная модель.")
+        card("Ограничения", "Тихие часы: 23:00–08:00. Проверка откладывается при низком заряде и пока открыт чат Орвика. Нужна загруженная и выбранная локальная модель.")
         button(if (enabled) "Выключить инициативность" else "Разрешить Орвику писать первым") {
             if (enabled) {
                 InitiativeScheduler.disable(this)
