@@ -3,12 +3,18 @@ package com.orvik.core
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Typeface
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.provider.OpenableColumns
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.Environment
 import android.view.Gravity
 import android.view.inputmethod.EditorInfo
 import android.widget.Button
+import android.widget.ImageView
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -29,6 +35,8 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.sync.withLock
 import java.io.File
 
+private data class ChatAttachment(val uri: Uri, val name: String, val mime: String, val extractedText: String = "")
+
 class ChatActivity : Activity() {
     private val bg = 0xFF212121.toInt()
     private val panel = 0xFF303030.toInt()
@@ -43,6 +51,8 @@ class ChatActivity : Activity() {
     private lateinit var input: EditText
     private lateinit var sendButton: Button
     private lateinit var status: TextView
+    private lateinit var attachmentBar: LinearLayout
+    private val pendingAttachments = mutableListOf<ChatAttachment>()
     private lateinit var engine: InferenceEngine
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var conversationId = -1L
@@ -126,6 +136,12 @@ class ChatActivity : Activity() {
             setPadding(dp(12), dp(6), dp(12), dp(2))
             setBackgroundColor(bg)
         }
+        attachmentBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            visibility = android.view.View.GONE
+            setPadding(dp(4), dp(2), dp(4), dp(7))
+        }
+        composerOuter.addView(attachmentBar)
         val composer = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -167,6 +183,15 @@ class ChatActivity : Activity() {
             setPadding(0, 0, 0, dp(2))
             setOnClickListener { sendMessage() }
         }
+        val attachButton = TextView(this).apply {
+            text = "+"
+            textSize = 27f
+            gravity = Gravity.CENTER
+            setTextColor(textColor)
+            setOnClickListener { chooseAttachment() }
+            contentDescription = "Прикрепить фото или файл"
+        }
+        composer.addView(attachButton, LinearLayout.LayoutParams(dp(40), dp(42)))
         composer.addView(input, LinearLayout.LayoutParams(0, -2, 1f))
         composer.addView(sendButton, LinearLayout.LayoutParams(dp(42), dp(42)))
         composerOuter.addView(composer)
@@ -301,15 +326,143 @@ class ChatActivity : Activity() {
         }
     }
 
+    private fun chooseAttachment() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+            putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/*", "text/plain", "text/markdown", "application/json", "text/csv", "application/xml", "application/pdf"))
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+        }
+        startActivityForResult(intent, REQUEST_ATTACHMENT)
+    }
+
+    @Deprecated("Use the platform document picker result API")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQUEST_ATTACHMENT || resultCode != RESULT_OK) return
+        val uri = data?.data ?: return
+        try {
+            val flags = data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
+            runCatching { contentResolver.takePersistableUriPermission(uri, flags) }
+            val name = contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0) else null
+            } ?: "Вложение"
+            val mime = contentResolver.getType(uri) ?: "application/octet-stream"
+            val extracted = if (isReadableText(mime, name)) readTextAttachment(uri) else ""
+            if (mime.startsWith("image/")) {
+                val bitmap = contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+                if (bitmap == null) {
+                    Toast.makeText(this, "Не удалось открыть изображение", Toast.LENGTH_SHORT).show()
+                    return
+                }
+            } else if (extracted.isEmpty() && mime != "application/pdf") {
+                Toast.makeText(this, "Этот формат пока нельзя прочитать", Toast.LENGTH_LONG).show()
+                return
+            }
+            pendingAttachments.removeAll { it.uri == uri }
+            pendingAttachments.add(ChatAttachment(uri, name, mime, extracted))
+            renderAttachments()
+        } catch (e: Exception) {
+            Toast.makeText(this, "Не удалось прикрепить файл: ${e.message}", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun isReadableText(mime: String, name: String): Boolean {
+        val ext = name.substringAfterLast('.', "").lowercase()
+        return mime.startsWith("text/") || mime == "application/json" || mime == "application/xml" ||
+            ext in setOf("txt", "md", "csv", "json", "xml", "log", "kt", "java", "py", "html", "css")
+    }
+
+    private fun readTextAttachment(uri: Uri): String {
+        val bytes = contentResolver.openInputStream(uri)?.use { stream ->
+            val out = java.io.ByteArrayOutputStream()
+            val buffer = ByteArray(8192)
+            var total = 0
+            while (true) {
+                val n = stream.read(buffer)
+                if (n <= 0) break
+                total += n
+                require(total <= 1_048_576) { "Файл больше 1 МБ. Пока поддерживаются текстовые файлы до 1 МБ." }
+                out.write(buffer, 0, n)
+            }
+            out.toByteArray()
+        } ?: throw IllegalStateException("Не удалось прочитать файл")
+        return bytes.toString(Charsets.UTF_8)
+    }
+
+    private fun renderAttachments() {
+        attachmentBar.removeAllViews()
+        attachmentBar.visibility = if (pendingAttachments.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE
+        pendingAttachments.forEachIndexed { index, item ->
+            val chip = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                background = GradientDrawable().apply { setColor(0xFF3A3A3A.toInt()); cornerRadius = dp(14).toFloat() }
+                setPadding(dp(8), dp(5), dp(8), dp(5))
+            }
+            if (item.mime.startsWith("image/")) {
+                val thumb = ImageView(this).apply {
+                    layoutParams = LinearLayout.LayoutParams(dp(34), dp(34))
+                    scaleType = ImageView.ScaleType.CENTER_CROP
+                    contentDescription = item.name
+                    runCatching { setImageBitmap(contentResolver.openInputStream(item.uri)?.use { BitmapFactory.decodeStream(it) }) }
+                }
+                chip.addView(thumb)
+            }
+            val label = TextView(this).apply {
+                text = item.name.take(18) + if (item.extractedText.isNotEmpty()) " · текст" else if (item.mime == "application/pdf") " · PDF" else " · фото"
+                setTextColor(textColor)
+                textSize = 11f
+                setPadding(dp(6), 0, dp(4), 0)
+                maxWidth = dp(145)
+            }
+            chip.addView(label)
+            val remove = TextView(this).apply {
+                text = "×"; textSize = 18f; setTextColor(muted)
+                setPadding(dp(4), 0, dp(3), 0)
+                setOnClickListener { pendingAttachments.removeAt(index); renderAttachments() }
+            }
+            chip.addView(remove)
+            attachmentBar.addView(chip, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(6) })
+        }
+    }
+
     private fun sendMessage() {
         if (!ready || sending) return
-        val prompt = input.text.toString().trim()
-        if (prompt.isEmpty()) return
+        val userText = input.text.toString().trim()
+        if (userText.isEmpty()) {
+            Toast.makeText(this, "Напиши, что нужно сделать с вложением", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val attached = pendingAttachments.toList()
+        val prompt = buildString {
+            append(userText)
+            attached.filter { it.extractedText.isNotEmpty() }.forEach {
+                append("\\n\\n--- Содержимое файла: ${it.name} ---\\n")
+                append(it.extractedText)
+                append("\\n--- Конец файла ---")
+            }
+            attached.filter { it.mime == "application/pdf" }.forEach {
+                append("\\n\\nПользователь приложил PDF-файл «${it.name}». Сейчас текст из PDF не извлечён; не утверждай, что прочитал его.")
+            }
+            attached.filter { it.mime.startsWith("image/") }.forEach {
+                append("\\n\\nПользователь приложил изображение «${it.name}». Текущая текстовая модель не умеет анализировать пиксели изображения. Честно сообщи об этом и не выдумывай его содержимое.")
+            }
+        }
+        val visiblePrompt = userText + if (attached.isNotEmpty()) "\\n\\n📎 " + attached.joinToString(", ") { it.name } else ""
         input.setText("")
+        pendingAttachments.clear()
+        renderAttachments()
         sending = true
         input.isEnabled = false
         sendButton.isEnabled = false
-        addBubble(prompt, "user", true)
+        val userBubble = addBubble(visiblePrompt, "user", true)
+        userBubble.setOnLongClickListener {
+            val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+            clipboard.setPrimaryClip(ClipData.newPlainText("Сообщение", visiblePrompt))
+            Toast.makeText(this, "Сообщение скопировано", Toast.LENGTH_SHORT).show()
+            true
+        }
         val userSaved = runCatching {
             db.addMessages(conversationId, listOf("user" to prompt))
         }
@@ -455,6 +608,7 @@ class ChatActivity : Activity() {
     }
 
     companion object {
+        private const val REQUEST_ATTACHMENT = 4207
         const val EXTRA_CONVERSATION_ID = "conversation_id"
     }
 }
