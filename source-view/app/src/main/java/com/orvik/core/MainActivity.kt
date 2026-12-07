@@ -249,7 +249,7 @@ class MainActivity : Activity() {
                 setOnClickListener {
                     when(label) {
                         "Настройки" -> show("Главная")
-                        "Помощник" -> startActivity(Intent(this@MainActivity, ChatActivity::class.java))
+                        "Помощник" -> openDefaultChat()
                         "Канал" -> show("Ещё")
                     }
                 }
@@ -275,6 +275,29 @@ class MainActivity : Activity() {
     }
 
     /** Карточка. Если action не задан (null), карточка просто показывает информацию и не реагирует на нажатие. */
+    private fun tileView(title: String, detail: String, action: () -> Unit): LinearLayout {
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(142)
+            setPadding(dp(16), dp(15), dp(16), dp(15))
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF1C2A3A.toInt(), 0xFF17202E.toInt())).apply {
+                cornerRadius = dp(24).toFloat(); setStroke(dp(1), 0xFF315064.toInt())
+            }
+            isClickable = true; isFocusable = true
+            setOnClickListener { action() }
+            addView(TextView(this@MainActivity).apply { text = "✦"; textSize = 23f; setTextColor(ACCENT); setPadding(0, 0, 0, dp(9)) })
+            addView(TextView(this@MainActivity).apply { text = title; setTextColor(TEXT); textSize = 17f; typeface = Typeface.DEFAULT_BOLD })
+            addView(TextView(this@MainActivity).apply { text = detail; setTextColor(MUTED); textSize = 12f; setPadding(0, dp(6), 0, 0) })
+        }
+    }
+
+    private fun tileRow(left: View, right: View) {
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        row.addView(left, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(6) })
+        row.addView(right, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(6) })
+        content.addView(row, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, dp(5), 0, dp(7)) })
+    }
     private fun card(title: String, detail: String, action: (() -> Unit)? = null) {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(12), dp(14), dp(12))
@@ -364,21 +387,18 @@ class MainActivity : Activity() {
     // ---------- главная ----------
 
     private fun home() {
-        base("Главная", "Локальные данные сохранены на устройстве. Чат подключается к загруженной модели.")
+        base("Настройки", "Внешний вид и функции Орвика")
         val memCount = db.count("SELECT COUNT(*) FROM memories")
         val activeGoals = db.count("SELECT COUNT(*) FROM goals WHERE status!=?", arrayOf("Завершена"))
         val chatCount = db.count("SELECT COUNT(*) FROM conversations")
-        text("Состояние системы", ACCENT, 16f)
-        card("Память", "$memCount записей · долговременное локальное хранилище") { memories() }
-        card("Цели", "$activeGoals активных целей") { goals() }
-        card("Диалоги", "$chatCount сохранённых диалогов") { chats() }
-        card("Личность", "Профиль, принципы, интересы и версии") { identity() }
-        card("Комната Орвика", "Войти как наблюдатель · личное пространство Орвика") { startActivity(Intent(this, RoomActivity::class.java)) }
-        card("Локальная ИИ", "Каталог GGUF-моделей, загрузка и управление") { startActivity(Intent(this, LocalAiActivity::class.java)) }
-        card("Лаборатория", "Гипотезы, эксперименты и результаты") { lab() }
-        card("Резервная копия", "Экспорт и импорт данных в JSON") { backup() }
+        text("Быстрый доступ", ACCENT, 16f)
+        tileRow(tileView("Личность", "Характер и профиль") { identity() }, tileView("Память", "$memCount воспоминаний") { memories() })
+        tileRow(tileView("Диалоги", "$chatCount сохранённых") { chats() }, tileView("Цели", "$activeGoals активных") { goals() })
+        tileRow(tileView("Комната", "Пространство Орвика") { startActivity(Intent(this, RoomActivity::class.java)) }, tileView("Модель", "Загрузка и управление") { startActivity(Intent(this, LocalAiActivity::class.java)) })
+        tileRow(tileView("Лаборатория", "Эксперименты и идеи") { lab() }, tileView("Резервная копия", "Импорт и экспорт данных") { backup() })
+        text("Дополнительно", ACCENT, 16f)
+        card("Инициативность Орвика", "Настройка самостоятельных сообщений и уведомлений") { initiative() }
     }
-
     // ---------- личность ----------
 
     private fun identityStore(): IdentityStore = IdentityStore(getSharedPreferences("identity", MODE_PRIVATE))
@@ -609,6 +629,12 @@ class MainActivity : Activity() {
     }
     private fun openChat(id: String) {
         startActivity(Intent(this, ChatActivity::class.java).putExtra(ChatActivity.EXTRA_CONVERSATION_ID, id))
+    }
+    private fun openDefaultChat() {
+        val latest = db.rows("SELECT id FROM conversations ORDER BY created_at DESC, id DESC LIMIT 1").firstOrNull()?.get("id")
+        if (latest != null) { openChat(latest); return }
+        val values = ContentValues().apply { put("title", DEFAULT_CONVERSATION_TITLE); put("created_at", System.currentTimeMillis()) }
+        openChat(db.add("conversations", values).toString())
     }
 
     // ---------- цели ----------
