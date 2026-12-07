@@ -74,10 +74,10 @@ class LocalAiActivity : Activity() {
         }
         val header = TextView(this).apply {
             text = "ЛОКАЛЬНАЯ МОДЕЛЬ"
-            setTextColor(0xFFF1F6FC.toInt())
+            setTextColor(0xFFF4F0FA.toInt())
             textSize = 21f
             setPadding(dp(20), dp(24), dp(16), dp(20))
-            background = android.graphics.drawable.GradientDrawable().apply { setColor(0xFF192A3A.toInt()); cornerRadius = dp(22).toFloat() }
+            background = android.graphics.drawable.GradientDrawable().apply { setColor(0xFF151C2B.toInt()); cornerRadius = dp(22).toFloat() }
         }
         root.addView(header)
 
@@ -136,7 +136,7 @@ class LocalAiActivity : Activity() {
             isAllCaps = false
             textSize = 14f
             setTextColor(0xFFF1F6FC.toInt())
-            background = android.graphics.drawable.GradientDrawable().apply { setColor(0xFF1C3A4A.toInt()); cornerRadius = dp(18).toFloat(); setStroke(dp(1), 0xFF356176.toInt()) }
+            background = android.graphics.drawable.GradientDrawable().apply { setColor(0xFF24364A.toInt()); cornerRadius = dp(18).toFloat(); setStroke(dp(1), 0xFF29364A.toInt()) }
             setOnClickListener { action() }
         }
         actions.addView(button, LinearLayout.LayoutParams(-1, -2))
