@@ -30,12 +30,12 @@ import kotlinx.coroutines.sync.withLock
 import java.io.File
 
 class ChatActivity : Activity() {
-    private val bg = 0xFF171717.toInt()
-    private val panel = 0xFF242424.toInt()
-    private val textColor = 0xFFF4F0FA.toInt()
-    private val muted = 0xFFA69BB8.toInt()
-    private val accent = 0xFFB58AFF.toInt()
-    private val userBubble = 0xFF303030.toInt()
+    private val bg = 0xFF212121.toInt()
+    private val panel = 0xFF303030.toInt()
+    private val textColor = 0xFFECECEC.toInt()
+    private val muted = 0xFF9B9B9B.toInt()
+    private val accent = 0xFFECECEC.toInt()
+    private val userBubble = 0xFF383838.toInt()
 
     private lateinit var db: OrvikDb
     private lateinit var messageList: LinearLayout
@@ -66,51 +66,54 @@ class ChatActivity : Activity() {
     }
 
     private fun buildUi() {
+        window.statusBarColor = bg
+        window.navigationBarColor = bg
+
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(bg)
         }
+
         val toolbar = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(12), dp(16), dp(10))
-            background = roundRect(panel, 22)
-        }
-        val top = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12), dp(6), dp(16), dp(6))
+            setBackgroundColor(bg)
         }
-        val back = Button(this).apply {
+        val back = TextView(this).apply {
             text = "‹"
-            textSize = 26f
-            isAllCaps = false
+            textSize = 34f
+            gravity = Gravity.CENTER
             setTextColor(textColor)
-            background = roundRect(0xFF302344.toInt(), 16)
             setOnClickListener { finish() }
         }
-        val title = TextView(this).apply {
-            text = db.rows("SELECT title FROM conversations WHERE id=?", arrayOf(conversationId.toString()))
-                .firstOrNull()?.get("title")?.ifBlank { "Новый диалог" } ?: "Диалог"
-            setTextColor(textColor)
-            textSize = 18f
-            typeface = Typeface.DEFAULT_BOLD
-            maxLines = 1
+        toolbar.addView(back, LinearLayout.LayoutParams(dp(44), dp(44)))
+        val heading = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(8), 0, 0, 0)
         }
-        top.addView(back, LinearLayout.LayoutParams(dp(48), dp(48)))
-        top.addView(title, LinearLayout.LayoutParams(0, -2, 1f))
-        toolbar.addView(top)
+        val title = TextView(this).apply {
+            text = "Орвик"
+            setTextColor(textColor)
+            textSize = 17f
+            typeface = Typeface.DEFAULT_BOLD
+        }
         status = TextView(this).apply {
             text = "Подключаю локальную модель…"
             setTextColor(muted)
-            textSize = 12f
-            setPadding(dp(54), dp(2), 0, dp(4))
+            textSize = 11f
         }
-        toolbar.addView(status)
-        root.addView(toolbar)
+        heading.addView(title)
+        heading.addView(status)
+        toolbar.addView(heading, LinearLayout.LayoutParams(0, -2, 1f))
+        root.addView(toolbar, LinearLayout.LayoutParams(-1, dp(58)))
 
         scroll = ScrollView(this).apply {
             isFillViewport = true
             clipToPadding = false
-            setPadding(dp(14), dp(14), dp(14), dp(14))
+            overScrollMode = android.view.View.OVER_SCROLL_NEVER
+            setPadding(dp(18), dp(12), dp(18), dp(18))
         }
         messageList = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -118,20 +121,30 @@ class ChatActivity : Activity() {
         scroll.addView(messageList)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
+        val composerOuter = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(6), dp(12), dp(2))
+            setBackgroundColor(bg)
+        }
         val composer = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12), dp(10), dp(12), dp(10))
-            background = roundRect(panel, 22)
+            setPadding(dp(8), dp(7), dp(8), dp(7))
+            background = GradientDrawable().apply {
+                setColor(panel)
+                cornerRadius = dp(28).toFloat()
+                setStroke(dp(1), 0xFF454545.toInt())
+            }
         }
         input = EditText(this).apply {
-            hint = "Сообщение Орвику…"
+            hint = "Спросить что угодно"
             setTextColor(textColor)
-            setHintTextColor(muted)
-            setBackground(roundRect(0xFF241D32.toInt(), 20))
-            setPadding(dp(16), dp(10), dp(16), dp(10))
+            setHintTextColor(0xFF9A9A9A.toInt())
+            setBackgroundColor(android.graphics.Color.TRANSPARENT)
+            setPadding(dp(12), dp(8), dp(8), dp(8))
             minLines = 1
-            maxLines = 4
+            maxLines = 5
+            textSize = 16f
             imeOptions = EditorInfo.IME_ACTION_SEND
             isEnabled = false
             setOnEditorActionListener { _, actionId, _ ->
@@ -142,17 +155,30 @@ class ChatActivity : Activity() {
             }
         }
         sendButton = Button(this).apply {
-            text = "➤"
-            textSize = 18f
+            text = "↑"
+            textSize = 24f
             isAllCaps = false
             isEnabled = false
-            setTextColor(0xFF10141D.toInt())
-            background = roundRect(accent, 18)
+            setTextColor(0xFF202020.toInt())
+            background = GradientDrawable().apply {
+                setColor(0xFFECECEC.toInt())
+                cornerRadius = dp(24).toFloat()
+            }
+            setPadding(0, 0, 0, dp(2))
             setOnClickListener { sendMessage() }
         }
-        composer.addView(input, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(8) })
-        composer.addView(sendButton, LinearLayout.LayoutParams(dp(52), dp(48)))
-        root.addView(composer)
+        composer.addView(input, LinearLayout.LayoutParams(0, -2, 1f))
+        composer.addView(sendButton, LinearLayout.LayoutParams(dp(42), dp(42)))
+        composerOuter.addView(composer)
+        val footnote = TextView(this).apply {
+            text = "Орвик может ошибаться. Проверяй важную информацию."
+            setTextColor(0xFF858585.toInt())
+            textSize = 10f
+            gravity = Gravity.CENTER
+            setPadding(0, dp(7), 0, dp(5))
+        }
+        composerOuter.addView(footnote)
+        root.addView(composerOuter, LinearLayout.LayoutParams(-1, -2))
         setContentView(root)
     }
 
@@ -162,7 +188,7 @@ class ChatActivity : Activity() {
             arrayOf(conversationId.toString())
         )
         if (rows.isEmpty()) {
-            addNotice("Это начало нового диалога.")
+            addWelcome()
         } else {
             rows.forEach { row ->
                 val role = row["role"] ?: "system"
@@ -256,7 +282,7 @@ class ChatActivity : Activity() {
                 }
 
                 ready = true
-                status.text = "Модель готова · ответы генерируются на устройстве"
+                status.text = "Qwen · локально"
                 input.isEnabled = true
                 sendButton.isEnabled = true
                 input.requestFocus()
@@ -295,7 +321,7 @@ class ChatActivity : Activity() {
             return
         }
 
-        val answerView = addBubble("Думаю…", "assistant", true)
+        val answerView = addBubble("…", "assistant", true)
         val answer = StringBuilder()
         status.text = "Орвик формирует ответ…"
         scope.launch(Dispatchers.IO) {
@@ -313,7 +339,7 @@ class ChatActivity : Activity() {
                 }
                 withContext(Dispatchers.Main) {
                     if (finalAnswer.isBlank()) answerView.text = "Модель не вернула текст. Попробуй ещё раз."
-                    status.text = "Модель готова · локальный режим"
+                    status.text = "Qwen · локально"
                     sending = false
                     input.isEnabled = true
                     sendButton.isEnabled = true
@@ -339,37 +365,58 @@ class ChatActivity : Activity() {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = if (isUser) Gravity.END else Gravity.START
-            setPadding(0, dp(4), 0, dp(4))
+            setPadding(0, dp(9), 0, dp(9))
         }
-        val bubble = LinearLayout(this).apply {
+        val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(10), dp(14), dp(10))
-            background = if (isUser) roundRect(userBubble, 18) else GradientDrawable().apply {
-                setColor(android.graphics.Color.TRANSPARENT)
+            setPadding(if (isUser) dp(14) else 0, dp(9), if (isUser) dp(14) else 0, dp(9))
+            if (isUser) {
+                background = GradientDrawable().apply {
+                    setColor(userBubble)
+                    cornerRadius = dp(22).toFloat()
+                }
             }
-        }
-        val label = TextView(this).apply {
-            text = if (isUser) "Ты" else "Орвик"
-            setTextColor(if (isUser) 0xFFB8D7FF.toInt() else accent)
-            textSize = 12f
-            typeface = Typeface.DEFAULT_BOLD
         }
         val body = TextView(this).apply {
             text = value
             setTextColor(textColor)
-            textSize = 15f
-            setPadding(0, dp(4), 0, 0)
+            textSize = 16f
+            setLineSpacing(dp(2).toFloat(), 1.04f)
             setTextIsSelectable(true)
         }
-        bubble.addView(label)
-        bubble.addView(body)
-        bubble.elevation = dp(2).toFloat()
-        val maxWidth = (resources.displayMetrics.widthPixels * 0.84f).toInt()
-        row.addView(bubble, LinearLayout.LayoutParams(if (isUser) maxWidth else -1, -2))
+        column.addView(body)
+        val maxWidth = (resources.displayMetrics.widthPixels * 0.86f).toInt()
+        row.addView(column, LinearLayout.LayoutParams(if (isUser) maxWidth else -1, -2))
         messageList.addView(row)
-        if (animateScroll) { row.alpha = 0f; row.translationY = dp(8).toFloat(); row.animate().alpha(1f).translationY(0f).setDuration(190L).start() }
-        if (animateScroll) scroll.post { scroll.fullScroll(ScrollView.FOCUS_DOWN) }
+        if (animateScroll) {
+            row.alpha = 0f
+            row.translationY = dp(7).toFloat()
+            row.animate().alpha(1f).translationY(0f).setDuration(160L).start()
+            scroll.post { scroll.fullScroll(ScrollView.FOCUS_DOWN) }
+        }
         return body
+    }
+
+    private fun addWelcome() {
+        val spacer = TextView(this).apply { text = ""; height = dp(115) }
+        messageList.addView(spacer)
+        val title = TextView(this).apply {
+            text = "Чем могу помочь?"
+            setTextColor(textColor)
+            textSize = 25f
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+        }
+        val subtitle = TextView(this).apply {
+            text = "Спроси что-нибудь или продолжи свою идею."
+            setTextColor(muted)
+            textSize = 14f
+            gravity = Gravity.CENTER
+            setPadding(dp(16), 0, dp(16), dp(8))
+        }
+        messageList.addView(title)
+        messageList.addView(subtitle)
     }
 
     private fun addNotice(value: String) {
