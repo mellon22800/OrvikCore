@@ -443,7 +443,7 @@ class ChatActivity : Activity() {
         val prompt = buildString {
             append(userText)
             attached.filter { it.extractedText.isNotEmpty() }.forEach {
-                append("\n\n--- Содержимое файла: ${it.name} ---\\n")
+                append("\n\n--- Содержимое файла: ${it.name} ---\n")
                 append(it.extractedText)
                 append("\n--- Конец файла ---")
             }
