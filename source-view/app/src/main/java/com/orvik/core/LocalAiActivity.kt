@@ -211,6 +211,11 @@ class LocalAiActivity : Activity() {
             downloadStatus == DownloadManager.STATUS_RUNNING ||
                 downloadStatus == DownloadManager.STATUS_PENDING ||
                 downloadStatus == DownloadManager.STATUS_PAUSED -> addAction("Отменить загрузку") { cancelDownload() }
+            downloadStatus == DownloadManager.STATUS_FAILED -> addAction("Повторить загрузку") {
+                modelFile().delete()
+                prefs.edit().remove(KEY_DOWNLOAD_ID).putBoolean(KEY_VERIFIED, false).apply()
+                startDownload()
+            }
             else -> addAction("Скачать модель (Wi-Fi или мобильная сеть)") { startDownload() }
         }
 
