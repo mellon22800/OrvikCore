@@ -68,7 +68,7 @@ class InitiativeWorker(
         if (!prefs.getBoolean("enabled", false)) return Result.success()
         if (!hasNotificationPermission()) return Result.success()
         if (isQuietHours()) return Result.success()
-        if (isAppInForeground()) return Result.retry()
+        if (isAppInForeground() || isChatActivityAlive()) return Result.retry()
 
         val intervalMs = prefs.getInt("interval_hours", 12).coerceIn(6, 24) * 60L * 60L * 1000L
         val now = System.currentTimeMillis()
@@ -125,8 +125,6 @@ class InitiativeWorker(
                 prefs.edit().putLong("last_sent_at", System.currentTimeMillis()).apply()
                 id
             }
-            /* generation complete */
-
             showNotification(conversationId, db)
             return Result.success()
         } catch (e: kotlinx.coroutines.CancellationException) {
@@ -190,6 +188,12 @@ class InitiativeWorker(
     private fun isQuietHours(): Boolean {
         val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
         return hour >= 23 || hour < 8
+    }
+
+    private fun isChatActivityAlive(): Boolean {
+        val pid = applicationContext.getSharedPreferences("local_engine", Context.MODE_PRIVATE)
+            .getInt("chat_activity_pid", -1)
+        return pid == android.os.Process.myPid()
     }
 
     private fun isAppInForeground(): Boolean {
