@@ -350,8 +350,8 @@ class ChatActivity : Activity() {
             val mime = contentResolver.getType(uri) ?: "application/octet-stream"
             val extracted = if (isReadableText(mime, name)) readTextAttachment(uri) else ""
             if (mime.startsWith("image/")) {
-                val bitmap = contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
-                if (bitmap == null) {
+                val streamAvailable = contentResolver.openInputStream(uri)?.use { it.read() >= 0 } ?: false
+                if (!streamAvailable) {
                     Toast.makeText(this, "Не удалось открыть изображение", Toast.LENGTH_SHORT).show()
                     return
                 }
@@ -390,6 +390,11 @@ class ChatActivity : Activity() {
         return bytes.toString(Charsets.UTF_8)
     }
 
+    private fun decodeThumbnail(uri: Uri): android.graphics.Bitmap? {
+        val options = BitmapFactory.Options().apply { inSampleSize = 8 }
+        return contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+    }
+
     private fun renderAttachments() {
         attachmentBar.removeAllViews()
         attachmentBar.visibility = if (pendingAttachments.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE
@@ -405,7 +410,7 @@ class ChatActivity : Activity() {
                     layoutParams = LinearLayout.LayoutParams(dp(34), dp(34))
                     scaleType = ImageView.ScaleType.CENTER_CROP
                     contentDescription = item.name
-                    runCatching { setImageBitmap(contentResolver.openInputStream(item.uri)?.use { BitmapFactory.decodeStream(it) }) }
+                    runCatching { setImageBitmap(decodeThumbnail(item.uri)) }
                 }
                 chip.addView(thumb)
             }
@@ -438,15 +443,15 @@ class ChatActivity : Activity() {
         val prompt = buildString {
             append(userText)
             attached.filter { it.extractedText.isNotEmpty() }.forEach {
-                append("\\n\\n--- Содержимое файла: ${it.name} ---\\n")
+                append("\n\n--- Содержимое файла: ${it.name} ---\\n")
                 append(it.extractedText)
-                append("\\n--- Конец файла ---")
+                append("\n--- Конец файла ---")
             }
             attached.filter { it.mime == "application/pdf" }.forEach {
-                append("\\n\\nПользователь приложил PDF-файл «${it.name}». Сейчас текст из PDF не извлечён; не утверждай, что прочитал его.")
+                append("\n\nПользователь приложил PDF-файл «${it.name}». Сейчас текст из PDF не извлечён; не утверждай, что прочитал его.")
             }
             attached.filter { it.mime.startsWith("image/") }.forEach {
-                append("\\n\\nПользователь приложил изображение «${it.name}». Текущая текстовая модель не умеет анализировать пиксели изображения. Честно сообщи об этом и не выдумывай его содержимое.")
+                append("\n\nПользователь приложил изображение «${it.name}». Текущая текстовая модель не умеет анализировать пиксели изображения. Честно сообщи об этом и не выдумывай его содержимое.")
             }
         }
         val visiblePrompt = userText + if (attached.isNotEmpty()) "\\n\\n📎 " + attached.joinToString(", ") { it.name } else ""
@@ -536,6 +541,12 @@ class ChatActivity : Activity() {
             textSize = 16f
             setLineSpacing(dp(2).toFloat(), 1.04f)
             setTextIsSelectable(true)
+            setOnLongClickListener {
+                val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+                clipboard.setPrimaryClip(ClipData.newPlainText("Сообщение", value))
+                Toast.makeText(this@ChatActivity, "Сообщение скопировано", Toast.LENGTH_SHORT).show()
+                true
+            }
         }
         column.addView(body)
         val maxWidth = (resources.displayMetrics.widthPixels * 0.86f).toInt()
