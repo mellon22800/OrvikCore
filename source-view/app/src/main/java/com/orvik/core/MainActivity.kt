@@ -31,7 +31,7 @@ import java.util.Locale
 const val APP_VERSION = "0.7.0"
 
 private const val BG = 0xFF090D19.toInt()
-private const val PANEL = 0xFF202633.toInt()
+private const val PANEL = 0xFF151C2B.toInt()
 private const val TEXT = 0xFFF4F0FA.toInt()
 private const val MUTED = 0xFF9AA5B5.toInt()
 private const val ACCENT = 0xFF79D8F5.toInt()
@@ -231,7 +231,7 @@ class MainActivity : Activity() {
             text = "ORVIK  •  $APP_VERSION\nТвой локальный помощник"
             setTextColor(TEXT); textSize = 22f; typeface = Typeface.DEFAULT_BOLD
             setPadding(dp(20), dp(24), dp(16), dp(20))
-            background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(0xFF192A3A.toInt(), BG)).apply { cornerRadius = dp(26).toFloat(); setStroke(dp(1), 0xFF29394A.toInt()) }
+            background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(0xFF151F30.toInt(), BG)).apply { cornerRadius = dp(26).toFloat(); setStroke(dp(1), 0xFF29364A.toInt()) }
         }
         val headerLp = LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(12), dp(12), dp(12), dp(8)) }
         root.addView(header, headerLp)
@@ -246,7 +246,7 @@ class MainActivity : Activity() {
                 text = when(label) { "Настройки" -> "◉\\nНастройки"; "Помощник" -> "☻\\nПомощник"; else -> "➤\\nКанал" }
                 textSize = 12f; isAllCaps = false; minWidth = 0; minHeight = dp(66); setPadding(dp(2), dp(5), dp(2), dp(5))
                 setTextColor(if (active) ACCENT else MUTED)
-                background = GradientDrawable().apply { setColor(if (active) 0xFF1C3342.toInt() else 0x00101725); cornerRadius = dp(18).toFloat() }
+                background = GradientDrawable().apply { setColor(if (active) 0xFF24364A.toInt() else 0x00101725); cornerRadius = dp(18).toFloat() }
                 setOnClickListener {
                     when(label) {
                         "Настройки" -> show("Главная")
@@ -258,6 +258,8 @@ class MainActivity : Activity() {
             nav.addView(b, LinearLayout.LayoutParams(0, dp(70), 1f))
         }
         root.addView(nav)
+        window.statusBarColor = BG
+        window.navigationBarColor = BG
         setContentView(root)
         show("Главная")
     }
@@ -282,8 +284,8 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             minimumHeight = dp(142)
             setPadding(dp(16), dp(15), dp(16), dp(15))
-            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF1C2A3A.toInt(), 0xFF17202E.toInt())).apply {
-                cornerRadius = dp(24).toFloat(); setStroke(dp(1), 0xFF315064.toInt())
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF182333.toInt(), 0xFF151C2B.toInt())).apply {
+                cornerRadius = dp(24).toFloat(); setStroke(dp(1), 0xFF29364A.toInt())
             }
             isClickable = true; isFocusable = true
             setOnClickListener { action() }
@@ -302,7 +304,7 @@ class MainActivity : Activity() {
     private fun card(title: String, detail: String, action: (() -> Unit)? = null) {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(12), dp(14), dp(12))
-            background = GradientDrawable().apply { setColor(PANEL); cornerRadius = dp(18).toFloat(); setStroke(dp(1), 0xFF2A3A4B.toInt()) }
+            background = GradientDrawable().apply { setColor(PANEL); cornerRadius = dp(18).toFloat(); setStroke(dp(1), 0xFF29364A.toInt()) }
             val t = TextView(this@MainActivity).apply { text = title; setTextColor(TEXT); textSize = 17f; typeface = Typeface.DEFAULT_BOLD }
             val d = TextView(this@MainActivity).apply { text = detail; setTextColor(MUTED); textSize = 13f; setPadding(dp(0), dp(5), dp(0), dp(0)) }
             addView(t); addView(d)
@@ -320,7 +322,7 @@ class MainActivity : Activity() {
         val b = Button(this).apply {
             text = label; isAllCaps = false; textSize = 14f; typeface = Typeface.DEFAULT_BOLD
             setTextColor(TEXT); setPadding(dp(16), dp(10), dp(16), dp(10))
-            background = GradientDrawable().apply { setColor(0xFF1C3A4A.toInt()); cornerRadius = dp(18).toFloat(); setStroke(dp(1), 0xFF356176.toInt()) }
+            background = GradientDrawable().apply { setColor(0xFF24364A.toInt()); cornerRadius = dp(18).toFloat(); setStroke(dp(1), 0xFF29364A.toInt()) }
             setOnClickListener { animate().scaleX(0.98f).scaleY(0.98f).setDuration(70).withEndAction { animate().scaleX(1f).scaleY(1f).setDuration(90).start(); action() }.start() }
         }
         val lp = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, dp(4), 0, dp(6)) }
