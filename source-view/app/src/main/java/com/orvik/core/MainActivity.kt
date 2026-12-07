@@ -239,7 +239,7 @@ class MainActivity : Activity() {
         content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(4), dp(14), dp(24)) }
         scroll.addView(content)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        val nav = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(dp(7), dp(6), dp(7), dp(6)); background = GradientDrawable().apply { setColor(0xFF101725.toInt()); cornerRadius = dp(22).toFloat(); setStroke(dp(1), 0xFF263447.toInt()) } }
+        val nav = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(dp(7), dp(6), dp(7), dp(6)); background = GradientDrawable().apply { setColor(0xFF101725.toInt()); cornerRadius = dp(22).toFloat(); setStroke(dp(1), 0xFF29364A.toInt()) } }
         listOf("Настройки", "Помощник", "Канал").forEach { label ->
             val active = label == when (screen) { "Помощник" -> "Помощник"; "Канал" -> "Канал"; else -> "Настройки" }
             val b = Button(this).apply {
@@ -417,7 +417,7 @@ class MainActivity : Activity() {
             val e = EditText(this).apply {
                 setText(current[key] ?: "")
                 setTextColor(TEXT); setHintTextColor(MUTED); hint = "Заполнить…"
-                background = GradientDrawable().apply { setColor(PANEL); cornerRadius = dp(14).toFloat(); setStroke(dp(1), 0xFF302642.toInt()) }; setPadding(dp(12), dp(8), dp(12), dp(8)); minLines = if (key == "name") 1 else 2
+                background = GradientDrawable().apply { setColor(PANEL); cornerRadius = dp(14).toFloat(); setStroke(dp(1), 0xFF29364A.toInt()) }; setPadding(dp(12), dp(8), dp(12), dp(8)); minLines = if (key == "name") 1 else 2
             }
             content.addView(e); edits[key] = e
         }
@@ -439,7 +439,7 @@ class MainActivity : Activity() {
                 setPadding(dp(12), dp(8), dp(12), dp(8))
                 background = GradientDrawable().apply {
                     setColor(PANEL); cornerRadius = dp(14).toFloat()
-                    setStroke(dp(1), 0xFF302642.toInt())
+                    setStroke(dp(1), 0xFF29364A.toInt())
                 }
             }
             val valueLabel = TextView(this).apply {
