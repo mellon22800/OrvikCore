@@ -22,9 +22,15 @@ import com.arm.aichat.AiChat
 import com.arm.aichat.InferenceEngine
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
 import java.util.Calendar
 import java.util.concurrent.TimeUnit
+
+object OrvikInferenceGate {
+    val mutex = Mutex()
+}
 
 private const val INITIATIVE_WORK = "orvik_initiative_periodic"
 private const val INITIATIVE_TEST_WORK = "orvik_initiative_test"
@@ -78,7 +84,11 @@ class InitiativeWorker(
     params: WorkerParameters
 ) : CoroutineWorker(appContext, params) {
 
-    override suspend fun doWork(): Result {
+    override suspend fun doWork(): Result = OrvikInferenceGate.mutex.withLock {
+        runInitiative()
+    }
+
+    private suspend fun runInitiative(): Result {
         val prefs = applicationContext.getSharedPreferences("initiative", Context.MODE_PRIVATE)
         if (!prefs.getBoolean("enabled", false)) return Result.success()
         if (!hasNotificationPermission()) return Result.success()
