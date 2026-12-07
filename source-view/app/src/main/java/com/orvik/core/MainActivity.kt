@@ -644,6 +644,12 @@ class MainActivity : Activity() {
                 enableInitiative()
             }
         }
+        if (enabled) {
+            button("Попросить Орвика написать сейчас") {
+                InitiativeScheduler.runNow(this)
+                toast("Запрос поставлен в очередь. Модели может понадобиться несколько минут.")
+            }
+        }
         button("Изменить интервал · $interval ч") {
             val choices = arrayOf("Раз в 6 часов", "Раз в 12 часов", "Раз в 24 часа")
             val values = intArrayOf(6, 12, 24)
