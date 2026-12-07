@@ -93,7 +93,7 @@ class InitiativeWorker(
         if (!prefs.getBoolean("enabled", false)) return Result.success()
         if (!hasNotificationPermission()) return Result.success()
         if (isQuietHours()) return Result.success()
-        if (isChatActivityAlive()) return Result.retry()
+        if (isChatActivityAlive()) return Result.success()
 
         val intervalMs = prefs.getInt("interval_hours", 12).coerceIn(6, 24) * 60L * 60L * 1000L
         val now = System.currentTimeMillis()
