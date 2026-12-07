@@ -18,6 +18,7 @@ import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.text.InputFilter
+import android.view.Gravity
 import android.view.View
 import android.view.Gravity
 import android.widget.*
