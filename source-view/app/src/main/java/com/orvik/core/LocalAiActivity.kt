@@ -44,6 +44,8 @@ class LocalAiActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.statusBarColor = 0xFF090D19.toInt()
+        window.navigationBarColor = 0xFF090D19.toInt()
         downloads = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
         prefs = getSharedPreferences("local_models", MODE_PRIVATE)
         buildUi()
@@ -90,12 +92,12 @@ class LocalAiActivity : Activity() {
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
         addText(body, "Каталог моделей", 0xFF79D8F5.toInt(), 17f)
-        addText(body, model.name, 0xFFF1F6FC.toInt(), 19f)
+        addText(body, model.name, 0xFFF4F0FA.toInt(), 19f)
         addText(body, model.description, 0xFF9AA5B5.toInt(), 14f)
         addText(body, "Формат: GGUF · Размер: 2,52 ГиБ · Лицензия: ${model.license}", 0xFF9AA5B5.toInt(), 12f)
         addText(body, "Источник: Hugging Face · SHA-256 проверяется после загрузки.", 0xFF9AA5B5.toInt(), 12f)
 
-        statusText = addText(body, "Проверка состояния…", 0xFFF1F6FC.toInt(), 14f)
+        statusText = addText(body, "Проверка состояния…", 0xFFF4F0FA.toInt(), 14f)
         progressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 1000
             progress = 0
@@ -135,7 +137,7 @@ class LocalAiActivity : Activity() {
             text = label
             isAllCaps = false
             textSize = 14f
-            setTextColor(0xFFF1F6FC.toInt())
+            setTextColor(0xFFF4F0FA.toInt())
             background = android.graphics.drawable.GradientDrawable().apply { setColor(0xFF24364A.toInt()); cornerRadius = dp(18).toFloat(); setStroke(dp(1), 0xFF29364A.toInt()) }
             setOnClickListener { action() }
         }
