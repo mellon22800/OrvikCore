@@ -29,12 +29,12 @@ import kotlinx.coroutines.withTimeout
 import java.io.File
 
 class ChatActivity : Activity() {
-    private val bg = 0xFF10141D.toInt()
-    private val panel = 0xFF1A2230.toInt()
-    private val textColor = 0xFFEAF0F8.toInt()
-    private val muted = 0xFF9AA9BC.toInt()
-    private val accent = 0xFF79DCE8.toInt()
-    private val userBubble = 0xFF293C59.toInt()
+    private val bg = 0xFF0D0B14.toInt()
+    private val panel = 0xFF191426.toInt()
+    private val textColor = 0xFFF4F0FA.toInt()
+    private val muted = 0xFFA69BB8.toInt()
+    private val accent = 0xFFB58AFF.toInt()
+    private val userBubble = 0xFF34264C.toInt()
 
     private lateinit var db: OrvikDb
     private lateinit var messageList: LinearLayout
@@ -68,8 +68,8 @@ class ChatActivity : Activity() {
         }
         val toolbar = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(12), dp(16), dp(8))
-            setBackgroundColor(panel)
+            setPadding(dp(16), dp(12), dp(16), dp(10))
+            background = roundRect(panel, 22)
         }
         val top = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -80,7 +80,7 @@ class ChatActivity : Activity() {
             textSize = 26f
             isAllCaps = false
             setTextColor(textColor)
-            setBackgroundColor(panel)
+            background = roundRect(0xFF302344.toInt(), 16)
             setOnClickListener { finish() }
         }
         val title = TextView(this).apply {
@@ -98,7 +98,7 @@ class ChatActivity : Activity() {
             text = "Подключаю локальную модель…"
             setTextColor(muted)
             textSize = 12f
-            setPadding(dp(54), 0, 0, dp(4))
+            setPadding(dp(54), dp(2), 0, dp(4))
         }
         toolbar.addView(status)
         root.addView(toolbar)
@@ -106,7 +106,7 @@ class ChatActivity : Activity() {
         scroll = ScrollView(this).apply {
             isFillViewport = true
             clipToPadding = false
-            setPadding(dp(12), dp(12), dp(12), dp(12))
+            setPadding(dp(14), dp(14), dp(14), dp(14))
         }
         messageList = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -117,14 +117,14 @@ class ChatActivity : Activity() {
         val composer = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(10), dp(8), dp(10), dp(8))
-            setBackgroundColor(panel)
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = roundRect(panel, 22)
         }
         input = EditText(this).apply {
             hint = "Сообщение Орвику…"
             setTextColor(textColor)
             setHintTextColor(muted)
-            setBackground(roundRect(0xFF263142.toInt(), 22))
+            setBackground(roundRect(0xFF241D32.toInt(), 20))
             setPadding(dp(16), dp(10), dp(16), dp(10))
             minLines = 1
             maxLines = 4
@@ -143,7 +143,7 @@ class ChatActivity : Activity() {
             isAllCaps = false
             isEnabled = false
             setTextColor(0xFF10141D.toInt())
-            background = roundRect(accent, 24)
+            background = roundRect(accent, 18)
             setOnClickListener { sendMessage() }
         }
         composer.addView(input, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(8) })
@@ -335,9 +335,11 @@ class ChatActivity : Activity() {
         }
         bubble.addView(label)
         bubble.addView(body)
+        bubble.elevation = dp(2).toFloat()
         val maxWidth = (resources.displayMetrics.widthPixels * 0.84f).toInt()
         row.addView(bubble, LinearLayout.LayoutParams(maxWidth, -2))
         messageList.addView(row)
+        if (animateScroll) { row.alpha = 0f; row.translationY = dp(8).toFloat(); row.animate().alpha(1f).translationY(0f).setDuration(190L).start() }
         if (animateScroll) scroll.post { scroll.fullScroll(ScrollView.FOCUS_DOWN) }
         return body
     }
@@ -357,6 +359,7 @@ class ChatActivity : Activity() {
         GradientDrawable().apply {
             setColor(color)
             cornerRadius = dp(radiusDp).toFloat()
+            setStroke(dp(1), 0xFF3A2D4D.toInt())
         }
 
     private fun dp(value: Int): Int =
