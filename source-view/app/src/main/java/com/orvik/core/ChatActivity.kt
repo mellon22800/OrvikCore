@@ -38,12 +38,12 @@ import java.io.File
 private data class ChatAttachment(val uri: Uri, val name: String, val mime: String, val extractedText: String = "")
 
 class ChatActivity : Activity() {
-    private val bg = 0xFF212121.toInt()
-    private val panel = 0xFF303030.toInt()
-    private val textColor = 0xFFECECEC.toInt()
-    private val muted = 0xFF9B9B9B.toInt()
-    private val accent = 0xFFECECEC.toInt()
-    private val userBubble = 0xFF383838.toInt()
+    private val bg = 0xFF090D19.toInt()
+    private val panel = 0xFF202633.toInt()
+    private val textColor = 0xFFF1F6FC.toInt()
+    private val muted = 0xFF9AA5B5.toInt()
+    private val accent = 0xFF79D8F5.toInt()
+    private val userBubble = 0xFF1C3342.toInt()
 
     private lateinit var db: OrvikDb
     private lateinit var messageList: LinearLayout
@@ -149,7 +149,7 @@ class ChatActivity : Activity() {
             background = GradientDrawable().apply {
                 setColor(panel)
                 cornerRadius = dp(28).toFloat()
-                setStroke(dp(1), 0xFF454545.toInt())
+                setStroke(dp(1), 0xFF315064.toInt())
             }
         }
         input = EditText(this).apply {
@@ -175,9 +175,9 @@ class ChatActivity : Activity() {
             textSize = 24f
             isAllCaps = false
             isEnabled = false
-            setTextColor(0xFF202020.toInt())
+            setTextColor(0xFF08111D.toInt())
             background = GradientDrawable().apply {
-                setColor(0xFFECECEC.toInt())
+                setColor(0xFF79D8F5.toInt())
                 cornerRadius = dp(24).toFloat()
             }
             setPadding(0, 0, 0, dp(2))
@@ -318,7 +318,7 @@ class ChatActivity : Activity() {
                 }
 
                 ready = true
-                status.text = "Qwen · локально"
+                status.text = "Орвик · локально"
                 input.isEnabled = true
                 sendButton.isEnabled = true
                 input.requestFocus()
