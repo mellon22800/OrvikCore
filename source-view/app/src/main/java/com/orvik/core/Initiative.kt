@@ -21,7 +21,6 @@ import com.arm.aichat.InferenceEngine
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeout
-import org.json.JSONObject
 import java.util.Calendar
 import java.util.concurrent.TimeUnit
 
@@ -88,21 +87,23 @@ class InitiativeWorker(
         val db = OrvikDb(applicationContext)
         var engine: InferenceEngine? = null
         try {
-            val conversationId = withTimeout(180_000L) {
-                val currentEngine = AiChat.getInferenceEngine(applicationContext)
-                engine = currentEngine
-                val initial = currentEngine.state.first {
+            val currentEngine = AiChat.getInferenceEngine(applicationContext)
+            engine = currentEngine
+            val initial = withTimeout(180_000L) {
+                currentEngine.state.first {
                     it is InferenceEngine.State.Initialized ||
                         it is InferenceEngine.State.ModelReady ||
                         it is InferenceEngine.State.Error
                 }
-                if (initial is InferenceEngine.State.Error || initial is InferenceEngine.State.ModelReady) {
-                    currentEngine.cleanUp()
-                }
-                if (currentEngine.state.value !is InferenceEngine.State.Initialized) {
-                    throw IllegalStateException("Локальный движок сейчас занят.")
-                }
+            }
+            if (initial is InferenceEngine.State.Error || initial is InferenceEngine.State.ModelReady) {
+                currentEngine.cleanUp()
+            }
+            if (currentEngine.state.value !is InferenceEngine.State.Initialized) {
+                throw IllegalStateException("Локальный движок сейчас занят.")
+            }
 
+            val conversationId = run {
                 currentEngine.loadModel(modelFile.absolutePath)
                 currentEngine.setSystemPrompt(buildSystemPrompt())
                 val prompt = buildInitiativePrompt(db)
@@ -124,6 +125,8 @@ class InitiativeWorker(
                 prefs.edit().putLong("last_sent_at", System.currentTimeMillis()).apply()
                 id
             }
+            /* generation complete */
+
             showNotification(conversationId, db)
             return Result.success()
         } catch (e: kotlinx.coroutines.CancellationException) {
