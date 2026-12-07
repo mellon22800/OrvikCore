@@ -104,7 +104,7 @@ class ChatActivity : Activity() {
         root.addView(toolbar)
 
         scroll = ScrollView(this).apply {
-            fillViewport = true
+            isFillViewport = true
             clipToPadding = false
             setPadding(dp(12), dp(12), dp(12), dp(12))
         }
