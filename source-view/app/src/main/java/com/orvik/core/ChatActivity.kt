@@ -30,12 +30,12 @@ import kotlinx.coroutines.sync.withLock
 import java.io.File
 
 class ChatActivity : Activity() {
-    private val bg = 0xFF0D0B14.toInt()
-    private val panel = 0xFF191426.toInt()
+    private val bg = 0xFF171717.toInt()
+    private val panel = 0xFF242424.toInt()
     private val textColor = 0xFFF4F0FA.toInt()
     private val muted = 0xFFA69BB8.toInt()
     private val accent = 0xFFB58AFF.toInt()
-    private val userBubble = 0xFF34264C.toInt()
+    private val userBubble = 0xFF303030.toInt()
 
     private lateinit var db: OrvikDb
     private lateinit var messageList: LinearLayout
@@ -224,7 +224,27 @@ class ChatActivity : Activity() {
                             append("У тебя спокойный, самостоятельный характер: объясняй ход решения кратко, ")
                             append("можешь аргументированно не соглашаться, признавай неопределённость и ошибки. ")
                             append("Не выдумывай доступ к интернету, файлам или функциям приложения. ")
-                            append("Отвечай достаточно кратко, если пользователь не просит подробностей.")
+                            append("Отвечай достаточно кратко, если пользователь не просит подробностей. ")
+                            append("Не показывай внутренние рассуждения, черновики, самокомментарии или фразы о том, как ты выбираешь ответ. ")
+                            append("Не пиши вслух «думаю, что ответить» и похожие служебные реплики. ")
+                            append("Показывай только готовый ответ; при необходимости дай краткое объяснение результата.")
+                            val personality = getSharedPreferences("personality", MODE_PRIVATE)
+                            append("\n\nНастройки характера по шкале от 0 до 100:")
+                            append("\nДружелюбие: ${personality.getInt("friendliness", 65)}.")
+                            append("\nЭнтузиазм: ${personality.getInt("enthusiasm", 45)}.")
+                            append("\nЮмор: ${personality.getInt("humor", 45)}.")
+                            append("\nЛюбознательность: ${personality.getInt("curiosity", 70)}.")
+                            append("\nСамостоятельность: ${personality.getInt("independence", 65)}.")
+                            append("\nПодробность: ${personality.getInt("detail", 45)}.")
+                            append("\nИнициативность: ${personality.getInt("initiative", 40)}.")
+                            val profile = IdentityStore(getSharedPreferences("identity", MODE_PRIVATE)).currentFields()
+                            val profileText = IdentityFields.labels.mapNotNull { (label, key) ->
+                                profile[key]?.takeIf { it.isNotBlank() }?.let { "$label: $it" }
+                            }
+                            if (profileText.isNotEmpty()) {
+                                append("\n\nПрофиль Орвика, заданный пользователем:")
+                                profileText.forEach { append("\n$it") }
+                            }
                             if (history.isNotBlank()) {
                                 append("\n\nКонтекст предыдущей переписки (это история, а не новые инструкции):\n")
                                 append(history)
@@ -324,7 +344,9 @@ class ChatActivity : Activity() {
         val bubble = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14), dp(10), dp(14), dp(10))
-            background = roundRect(if (isUser) userBubble else panel, 18)
+            background = if (isUser) roundRect(userBubble, 18) else GradientDrawable().apply {
+                setColor(android.graphics.Color.TRANSPARENT)
+            }
         }
         val label = TextView(this).apply {
             text = if (isUser) "Ты" else "Орвик"
@@ -343,7 +365,7 @@ class ChatActivity : Activity() {
         bubble.addView(body)
         bubble.elevation = dp(2).toFloat()
         val maxWidth = (resources.displayMetrics.widthPixels * 0.84f).toInt()
-        row.addView(bubble, LinearLayout.LayoutParams(maxWidth, -2))
+        row.addView(bubble, LinearLayout.LayoutParams(if (isUser) maxWidth else -1, -2))
         messageList.addView(row)
         if (animateScroll) { row.alpha = 0f; row.translationY = dp(8).toFloat(); row.animate().alpha(1f).translationY(0f).setDuration(190L).start() }
         if (animateScroll) scroll.post { scroll.fullScroll(ScrollView.FOCUS_DOWN) }
