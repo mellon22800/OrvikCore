@@ -373,13 +373,13 @@ class ChatActivity : Activity() {
 
     override fun onDestroy() {
         scope.cancel()
-        if (engineLockHeld) {
-            engineLockHeld = false
-            OrvikInferenceGate.mutex.unlock()
-        }
         val enginePrefs = getSharedPreferences("local_engine", MODE_PRIVATE)
         if (enginePrefs.getInt("chat_activity_pid", -1) == android.os.Process.myPid()) {
             enginePrefs.edit().remove("chat_activity_pid").apply()
+        }
+        if (engineLockHeld) {
+            engineLockHeld = false
+            OrvikInferenceGate.mutex.unlock()
         }
         db.close()
         super.onDestroy()
