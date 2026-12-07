@@ -89,26 +89,26 @@ class LocalAiActivity : Activity() {
         scroll.addView(body)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
-        addText(body, "Каталог моделей", 0xFF79DCE8.toInt(), 17f)
-        addText(body, model.name, 0xFFEAF0F8.toInt(), 19f)
-        addText(body, model.description, 0xFF9AA9BC.toInt(), 14f)
-        addText(body, "Формат: GGUF · Размер: 2,52 ГиБ · Лицензия: ${model.license}", 0xFF9AA9BC.toInt(), 12f)
-        addText(body, "Источник: Hugging Face · SHA-256 проверяется после загрузки.", 0xFF9AA9BC.toInt(), 12f)
+        addText(body, "Каталог моделей", 0xFFB58AFF.toInt(), 17f)
+        addText(body, model.name, 0xFFF4F0FA.toInt(), 19f)
+        addText(body, model.description, 0xFFA69BB8.toInt(), 14f)
+        addText(body, "Формат: GGUF · Размер: 2,52 ГиБ · Лицензия: ${model.license}", 0xFFA69BB8.toInt(), 12f)
+        addText(body, "Источник: Hugging Face · SHA-256 проверяется после загрузки.", 0xFFA69BB8.toInt(), 12f)
 
-        statusText = addText(body, "Проверка состояния…", 0xFFEAF0F8.toInt(), 14f)
+        statusText = addText(body, "Проверка состояния…", 0xFFF4F0FA.toInt(), 14f)
         progressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 1000
             progress = 0
         }
         body.addView(progressBar, LinearLayout.LayoutParams(-1, dp(12)))
-        progressText = addText(body, "", 0xFF9AA9BC.toInt(), 12f)
+        progressText = addText(body, "", 0xFFA69BB8.toInt(), 12f)
         actions = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(0, dp(10), 0, 0)
         }
         body.addView(actions)
 
-        addText(body, "Модель загружается отдельно от APK и остаётся в хранилище приложения. Для загрузки можно использовать Wi-Fi или мобильную сеть; файл занимает около 2,7 ГБ. VPN можно оставить включённым. Убедись, что на устройстве достаточно свободного места.", 0xFF9AA9BC.toInt(), 12f)
+        addText(body, "Модель загружается отдельно от APK и остаётся в хранилище приложения. Для загрузки можно использовать Wi-Fi или мобильную сеть; файл занимает около 2,7 ГБ. VPN можно оставить включённым. Убедись, что на устройстве достаточно свободного места.", 0xFFA69BB8.toInt(), 12f)
 
         val back = Button(this).apply {
             text = "Назад"
