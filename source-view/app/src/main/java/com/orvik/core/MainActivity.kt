@@ -226,6 +226,12 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         db = OrvikDb(this)
+        val requestedSection = intent.getStringExtra("open_section")
+        if (requestedSection == null) {
+            openDefaultChat()
+            finish()
+            return
+        }
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(BG) }
         header = TextView(this).apply {
             text = "ORVIK  •  $APP_VERSION\nТвой локальный помощник"
@@ -261,7 +267,7 @@ class MainActivity : Activity() {
         window.statusBarColor = BG
         window.navigationBarColor = BG
         setContentView(root)
-        show("Главная")
+        show(requestedSection)
     }
 
     // ---------- общие помощники ----------
@@ -384,6 +390,7 @@ class MainActivity : Activity() {
             "Чаты" -> chats()
             "Цели" -> goals()
             "Ещё" -> more()
+            "Плагины" -> plugins()
         }
     }
 
@@ -692,6 +699,16 @@ class MainActivity : Activity() {
                 if (ok) goals()
                 ok
             }
+        }
+    }
+
+    // ---------- плагины ----------
+
+    private fun plugins() {
+        base("Плагины", "Подключаемые расширения Орвика.")
+        card("Плагины пока не подключены", "Здесь появится каталог расширений и управление разрешениями. Сейчас приложение работает со встроенными функциями: локальная модель, память, файлы и комната.")
+        card("Локальная модель", "Встроенный модуль управления моделями") {
+            startActivity(Intent(this, LocalAiActivity::class.java))
         }
     }
 
