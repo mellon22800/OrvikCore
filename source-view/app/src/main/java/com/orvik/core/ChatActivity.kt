@@ -221,7 +221,7 @@ class ChatActivity : Activity() {
         }
         drawerAction(panelView, "▦  Плагины") {
             closeDrawer()
-            startActivity(Intent(this, MainActivity::class.java).putExtra("open_section", "Ещё"))
+            startActivity(Intent(this, MainActivity::class.java).putExtra("open_section", "Плагины"))
         }
         drawerAction(panelView, "＋  Новый чат") {
             closeDrawer()
