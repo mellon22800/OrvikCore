@@ -12,6 +12,8 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.Environment
 import android.view.Gravity
+import android.view.MotionEvent
+import android.widget.FrameLayout
 import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.ImageView
@@ -61,6 +63,10 @@ class ChatActivity : Activity() {
     private var ready = false
     private var sending = false
     private var engineLockHeld = false
+    private lateinit var drawer: LinearLayout
+    private var drawerOpen = false
+    private var touchStartX = 0f
+    private var touchStartY = 0f
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -81,6 +87,7 @@ class ChatActivity : Activity() {
         window.statusBarColor = bg
         window.navigationBarColor = bg
 
+        val frame = FrameLayout(this)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(bg)
@@ -92,14 +99,15 @@ class ChatActivity : Activity() {
             setPadding(dp(12), dp(6), dp(16), dp(6))
             setBackgroundColor(bg)
         }
-        val back = TextView(this).apply {
-            text = "‹"
-            textSize = 34f
+        val menu = TextView(this).apply {
+            text = "☰"
+            textSize = 23f
             gravity = Gravity.CENTER
             setTextColor(textColor)
-            setOnClickListener { finish() }
+            contentDescription = "Открыть список чатов"
+            setOnClickListener { openDrawer() }
         }
-        toolbar.addView(back, LinearLayout.LayoutParams(dp(44), dp(44)))
+        toolbar.addView(menu, LinearLayout.LayoutParams(dp(48), dp(44)))
         val heading = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
@@ -127,9 +135,7 @@ class ChatActivity : Activity() {
             overScrollMode = android.view.View.OVER_SCROLL_NEVER
             setPadding(dp(18), dp(12), dp(18), dp(18))
         }
-        messageList = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-        }
+        messageList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         scroll.addView(messageList)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
@@ -149,47 +155,30 @@ class ChatActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(8), dp(7), dp(8), dp(7))
             background = GradientDrawable().apply {
-                setColor(panel)
-                cornerRadius = dp(28).toFloat()
-                setStroke(dp(1), line)
+                setColor(panel); cornerRadius = dp(28).toFloat(); setStroke(dp(1), line)
             }
         }
         input = EditText(this).apply {
             hint = "Спросить что угодно"
-            setTextColor(textColor)
-            setHintTextColor(muted)
+            setTextColor(textColor); setHintTextColor(muted)
             setBackgroundColor(android.graphics.Color.TRANSPARENT)
             setPadding(dp(12), dp(8), dp(8), dp(8))
-            minLines = 1
-            maxLines = 5
-            textSize = 16f
+            minLines = 1; maxLines = 5; textSize = 16f
             imeOptions = EditorInfo.IME_ACTION_SEND
             isEnabled = false
             setOnEditorActionListener { _, actionId, _ ->
-                if (actionId == EditorInfo.IME_ACTION_SEND) {
-                    sendMessage()
-                    true
-                } else false
+                if (actionId == EditorInfo.IME_ACTION_SEND) { sendMessage(); true } else false
             }
         }
         sendButton = Button(this).apply {
-            text = "↑"
-            textSize = 24f
-            isAllCaps = false
-            isEnabled = false
+            text = "↑"; textSize = 24f; isAllCaps = false; isEnabled = false
             setTextColor(0xFF08111D.toInt())
-            background = GradientDrawable().apply {
-                setColor(0xFF79D8F5.toInt())
-                cornerRadius = dp(24).toFloat()
-            }
+            background = GradientDrawable().apply { setColor(0xFF79D8F5.toInt()); cornerRadius = dp(24).toFloat() }
             setPadding(0, 0, 0, dp(2))
             setOnClickListener { sendMessage() }
         }
         val attachButton = TextView(this).apply {
-            text = "+"
-            textSize = 27f
-            gravity = Gravity.CENTER
-            setTextColor(textColor)
+            text = "+"; textSize = 27f; gravity = Gravity.CENTER; setTextColor(textColor)
             setOnClickListener { chooseAttachment() }
             contentDescription = "Прикрепить фото или файл"
         }
@@ -199,14 +188,146 @@ class ChatActivity : Activity() {
         composerOuter.addView(composer)
         val footnote = TextView(this).apply {
             text = "Орвик может ошибаться. Проверяй важную информацию."
-            setTextColor(muted)
-            textSize = 10f
-            gravity = Gravity.CENTER
+            setTextColor(muted); textSize = 10f; gravity = Gravity.CENTER
             setPadding(0, dp(7), 0, dp(5))
         }
         composerOuter.addView(footnote)
         root.addView(composerOuter, LinearLayout.LayoutParams(-1, -2))
-        setContentView(root)
+        frame.addView(root, FrameLayout.LayoutParams(-1, -1))
+
+        drawer = buildDrawer()
+        drawer.translationX = -dp(320).toFloat()
+        drawer.visibility = android.view.View.GONE
+        frame.addView(drawer, FrameLayout.LayoutParams(dp(320), -1, Gravity.START))
+        setContentView(frame)
+    }
+
+    private fun buildDrawer(): LinearLayout {
+        val panelView = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(24), dp(14), dp(14))
+            setBackgroundColor(0xFF111A29.toInt())
+            elevation = dp(18).toFloat()
+        }
+        val brand = TextView(this).apply {
+            text = "ORVIK"
+            textSize = 23f; typeface = Typeface.DEFAULT_BOLD
+            setTextColor(textColor); setPadding(dp(8), dp(8), dp(8), dp(18))
+        }
+        panelView.addView(brand)
+        drawerAction(panelView, "⚙  Настройки") {
+            closeDrawer()
+            startActivity(Intent(this, MainActivity::class.java).putExtra("open_section", "Главная"))
+        }
+        drawerAction(panelView, "▦  Плагины") {
+            closeDrawer()
+            startActivity(Intent(this, MainActivity::class.java).putExtra("open_section", "Ещё"))
+        }
+        drawerAction(panelView, "＋  Новый чат") {
+            closeDrawer()
+            val values = android.content.ContentValues().apply {
+                put("title", "Новый диалог")
+                put("created_at", System.currentTimeMillis())
+            }
+            val id = db.add("conversations", values)
+            startActivity(Intent(this, ChatActivity::class.java).putExtra(EXTRA_CONVERSATION_ID, id.toString()))
+            finish()
+        }
+        val divider = android.view.View(this).apply {
+            setBackgroundColor(line)
+        }
+        panelView.addView(divider, LinearLayout.LayoutParams(-1, dp(1)).apply {
+            setMargins(dp(4), dp(12), dp(4), dp(12))
+        })
+        val chatsHeading = TextView(this).apply {
+            text = "Недавние чаты"; textSize = 13f; typeface = Typeface.DEFAULT_BOLD
+            setTextColor(muted); setPadding(dp(8), dp(4), dp(8), dp(8))
+        }
+        panelView.addView(chatsHeading)
+        val chatScroll = ScrollView(this).apply { overScrollMode = android.view.View.OVER_SCROLL_NEVER }
+        val chatList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val rows = db.rows("SELECT id, title FROM conversations ORDER BY created_at DESC, id DESC")
+        rows.forEach { row ->
+            val id = row["id"] ?: return@forEach
+            val label = row["title"]?.takeIf { it.isNotBlank() } ?: "Новый диалог"
+            val item = TextView(this).apply {
+                text = label
+                textSize = 14f; setTextColor(textColor)
+                maxLines = 2
+                setPadding(dp(12), dp(13), dp(10), dp(13))
+                background = GradientDrawable().apply {
+                    setColor(if (id == conversationId.toString()) 0xFF20394A.toInt() else android.graphics.Color.TRANSPARENT)
+                    cornerRadius = dp(13).toFloat()
+                }
+                setOnClickListener {
+                    closeDrawer()
+                    if (id != conversationId.toString()) {
+                        startActivity(Intent(this@ChatActivity, ChatActivity::class.java)
+                            .putExtra(EXTRA_CONVERSATION_ID, id))
+                        finish()
+                    }
+                }
+            }
+            chatList.addView(item, LinearLayout.LayoutParams(-1, -2).apply {
+                setMargins(0, dp(2), 0, dp(2))
+            })
+        }
+        if (rows.isEmpty()) {
+            chatList.addView(TextView(this).apply {
+                text = "Пока нет сохранённых чатов"
+                setTextColor(muted); textSize = 13f; setPadding(dp(8), dp(12), dp(8), dp(12))
+            })
+        }
+        chatScroll.addView(chatList)
+        panelView.addView(chatScroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        return panelView
+    }
+
+    private fun drawerAction(parent: LinearLayout, label: String, action: () -> Unit) {
+        val item = TextView(this).apply {
+            text = label; textSize = 15f; setTextColor(textColor)
+            setPadding(dp(12), dp(14), dp(12), dp(14))
+            background = GradientDrawable().apply {
+                setColor(0xFF1B2738.toInt()); cornerRadius = dp(14).toFloat()
+            }
+            setOnClickListener { action() }
+        }
+        parent.addView(item, LinearLayout.LayoutParams(-1, -2).apply {
+            setMargins(0, dp(3), 0, dp(3))
+        })
+    }
+
+    private fun openDrawer() {
+        if (drawerOpen) return
+        drawerOpen = true
+        drawer.visibility = android.view.View.VISIBLE
+        drawer.translationX = -dp(320).toFloat()
+        drawer.animate().translationX(0f).setDuration(190L).start()
+    }
+
+    private fun closeDrawer() {
+        if (!drawerOpen) return
+        drawerOpen = false
+        drawer.animate().translationX(-dp(320).toFloat()).setDuration(170L)
+            .withEndAction { if (!drawerOpen) drawer.visibility = android.view.View.GONE }.start()
+    }
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                touchStartX = event.rawX
+                touchStartY = event.rawY
+            }
+            MotionEvent.ACTION_UP -> {
+                val dx = event.rawX - touchStartX
+                val dy = event.rawY - touchStartY
+                if (kotlin.math.abs(dx) > dp(80) && kotlin.math.abs(dx) > kotlin.math.abs(dy) * 1.3f) {
+                    if (!drawerOpen && touchStartX < dp(36) && dx > 0) openDrawer()
+                    else if (drawerOpen && dx < 0) closeDrawer()
+                }
+            }
+        }
+        return super.dispatchTouchEvent(event)
     }
 
     private fun loadHistory() {
