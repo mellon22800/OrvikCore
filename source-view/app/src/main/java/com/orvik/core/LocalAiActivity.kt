@@ -3,6 +3,8 @@ package com.orvik.core
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.DownloadManager
+import android.content.Intent
+import android.provider.DocumentsContract
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
@@ -34,6 +36,9 @@ class LocalAiActivity : Activity() {
     private val model = LocalModelCatalog.models.first()
     private var downloadStatus = -1
     private var verifying = false
+    private var copying = false
+    private val requestExportFolder = 811
+    private val requestRestoreModel = 812
 
     private val poll = object : Runnable {
         override fun run() {
@@ -110,7 +115,7 @@ class LocalAiActivity : Activity() {
         }
         body.addView(actions)
 
-        addText(body, "Модель загружается отдельно от APK и остаётся в хранилище приложения. Для загрузки можно использовать Wi-Fi или мобильную сеть; файл занимает около 2,7 ГБ. VPN можно оставить включённым. Убедись, что на устройстве достаточно свободного места.", 0xFF9AA5B5.toInt(), 12f)
+        addText(body, "Чтобы модель пережила удаление Orvik, сохрани её копию в общую папку Download. После переустановки выбери «Восстановить из Download» — повторно скачивать 2,7 ГБ не придётся. Копия занимает дополнительное место.", 0xFF9AA5B5.toInt(), 12f)
 
         val back = Button(this).apply {
             text = "Назад"
@@ -168,6 +173,7 @@ class LocalAiActivity : Activity() {
         val isSelected = verified && activeId == model.id
 
         when {
+            copying -> statusText.text = "Копирование модели…"
             verifying -> statusText.text = "Проверка целостности файла…"
             verified -> statusText.text = if (isSelected) "Модель загружена, проверена и выбрана." else "Модель загружена и проверена."
             downloadStatus == DownloadManager.STATUS_RUNNING ||
@@ -203,7 +209,9 @@ class LocalAiActivity : Activity() {
 
         actions.removeAllViews()
         when {
+            copying -> addAction("Идёт копирование…") { }
             verified -> {
+                addAction("Сохранить копию в Download") { exportModel() }
                 if (!isSelected) addAction("Выбрать эту модель") {
                     prefs.edit().putString(KEY_ACTIVE_MODEL, model.id).apply()
                     updateUi()
@@ -218,12 +226,141 @@ class LocalAiActivity : Activity() {
                 prefs.edit().remove(KEY_DOWNLOAD_ID).putBoolean(KEY_VERIFIED, false).apply()
                 startDownload()
             }
-            else -> addAction("Скачать модель (Wi-Fi или мобильная сеть)") { startDownload() }
+            else -> {
+                addAction("Восстановить из Download") { restoreModel() }
+                addAction("Скачать модель (Wi-Fi или мобильная сеть)") { startDownload() }
+            }
         }
 
         if (file.exists() && !verified && !verifying && !isDownloadActive() &&
             downloadStatus != DownloadManager.STATUS_FAILED) {
             verifyModel()
+        }
+    }
+
+
+    private fun exportModel() {
+        if (!modelFile().isFile || !prefs.getBoolean(KEY_VERIFIED, false)) {
+            toast("Сначала нужна проверенная модель.")
+            return
+        }
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+        }
+        startActivityForResult(intent, requestExportFolder)
+    }
+
+    private fun restoreModel() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+        }
+        startActivityForResult(intent, requestRestoreModel)
+    }
+
+    @Deprecated("Use the platform document picker result API")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (resultCode != RESULT_OK || data?.data == null) return
+        val uri = data.data!!
+        if (requestCode == requestExportFolder) {
+            val flags = data.flags and (Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            runCatching { contentResolver.takePersistableUriPermission(uri, flags) }
+            exportModelToFolder(uri)
+        } else if (requestCode == requestRestoreModel) {
+            val flags = data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
+            runCatching { contentResolver.takePersistableUriPermission(uri, flags) }
+            restoreModelFromUri(uri)
+        }
+    }
+
+    private fun exportModelToFolder(treeUri: Uri) {
+        if (copying) return
+        copying = true
+        updateUi()
+        verifier.execute {
+            var success = false
+            var error: String? = null
+            try {
+                val source = modelFile()
+                val target = DocumentsContract.createDocument(
+                    contentResolver, treeUri, "application/octet-stream", model.fileName
+                ) ?: throw IllegalStateException("Не удалось создать файл в выбранной папке.")
+                val output = contentResolver.openOutputStream(target, "w")
+                    ?: throw IllegalStateException("Папка не разрешила запись.")
+                source.inputStream().use { input ->
+                    output.use { out ->
+                        val buffer = ByteArray(1024 * 1024)
+                        while (true) {
+                            if (Thread.currentThread().isInterrupted) throw InterruptedException()
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            out.write(buffer, 0, count)
+                        }
+                        out.flush()
+                    }
+                }
+                success = true
+            } catch (e: Exception) {
+                error = e.message ?: "ошибка копирования"
+            }
+            handler.post {
+                copying = false
+                if (success) toast("Копия сохранена. После переустановки выбери её через «Восстановить из Download».")
+                else toast("Не удалось сохранить копию: $error")
+                updateUi()
+            }
+        }
+    }
+
+    private fun restoreModelFromUri(uri: Uri) {
+        if (copying) return
+        copying = true
+        statusText.text = "Копирую модель в Orvik…"
+        actions.removeAllViews()
+        addAction("Копирование файла…") { }
+        verifier.execute {
+            var valid = false
+            var error: String? = null
+            val destination = modelFile()
+            val temporary = File(destination.parentFile, destination.name + ".restore")
+            try {
+                val input = contentResolver.openInputStream(uri)
+                    ?: throw IllegalStateException("Не удалось открыть выбранный файл.")
+                input.use { source ->
+                    temporary.outputStream().buffered().use { out ->
+                        val buffer = ByteArray(1024 * 1024)
+                        var total = 0L
+                        while (true) {
+                            if (Thread.currentThread().isInterrupted) throw InterruptedException()
+                            val count = source.read(buffer)
+                            if (count < 0) break
+                            total += count
+                            if (total > model.sizeBytes) throw IllegalStateException("Выбранный файл больше ожидаемого.")
+                            out.write(buffer, 0, count)
+                        }
+                    }
+                }
+                if (temporary.length() != model.sizeBytes ||
+                    !sha256(temporary).equals(model.sha256, ignoreCase = true)) {
+                    throw IllegalStateException("Размер или SHA-256 не совпадает. Это не та модель либо файл повреждён.")
+                }
+                if (destination.exists() && !destination.delete()) throw IllegalStateException("Не удалось заменить старый файл модели.")
+                if (!temporary.renameTo(destination)) throw IllegalStateException("Не удалось переместить восстановленный файл.")
+                valid = true
+            } catch (e: Exception) {
+                error = e.message ?: "ошибка восстановления"
+                temporary.delete()
+            }
+            handler.post {
+                copying = false
+                if (valid) {
+                    prefs.edit().putBoolean(KEY_VERIFIED, true).putString(KEY_ACTIVE_MODEL, model.id).remove(KEY_DOWNLOAD_ID).apply()
+                    toast("Модель восстановлена и проверена. Скачивать заново не нужно.")
+                } else toast("Не удалось восстановить модель: $error")
+                updateUi()
+            }
         }
     }
 
