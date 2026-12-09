@@ -284,8 +284,11 @@ class LocalAiActivity : Activity() {
             var error: String? = null
             try {
                 val source = modelFile()
+                val parentUri = DocumentsContract.buildDocumentUriUsingTree(
+                    treeUri, DocumentsContract.getTreeDocumentId(treeUri)
+                )
                 val target = DocumentsContract.createDocument(
-                    contentResolver, treeUri, "application/octet-stream", model.fileName
+                    contentResolver, parentUri, "application/octet-stream", model.fileName
                 ) ?: throw IllegalStateException("Не удалось создать файл в выбранной папке.")
                 val output = contentResolver.openOutputStream(target, "w")
                     ?: throw IllegalStateException("Папка не разрешила запись.")
