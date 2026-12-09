@@ -486,7 +486,7 @@ class ChatActivity : Activity() {
     private fun openCamera() {
         try {
             val cameraDir = File(cacheDir, "camera").apply { mkdirs() }
-            val photo = File(cameraDir, "orvik_\${System.currentTimeMillis()}.jpg")
+            val photo = File(cameraDir, "orvik_${System.currentTimeMillis()}.jpg")
             cameraPhotoUri = FileProvider.getUriForFile(this, "$packageName.fileprovider", photo)
             val intent = Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
                 putExtra(MediaStore.EXTRA_OUTPUT, cameraPhotoUri)
@@ -498,7 +498,7 @@ class ChatActivity : Activity() {
             }
             startActivityForResult(intent, REQUEST_CAMERA)
         } catch (e: Exception) {
-            Toast.makeText(this, "Не удалось открыть камеру: \${e.message}", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Не удалось открыть камеру: ${e.message}", Toast.LENGTH_LONG).show()
         }
     }
 
