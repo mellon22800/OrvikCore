@@ -329,6 +329,10 @@ class LocalAiActivity : Activity() {
             val destination = modelFile()
             val temporary = File(destination.parentFile, destination.name + ".restore")
             try {
+                val parent = destination.parentFile
+                if (parent != null && !parent.exists() && !parent.mkdirs()) {
+                    throw IllegalStateException("Не удалось подготовить папку модели.")
+                }
                 val input = contentResolver.openInputStream(uri)
                     ?: throw IllegalStateException("Не удалось открыть выбранный файл.")
                 input.use { source ->
