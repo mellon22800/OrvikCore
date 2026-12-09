@@ -618,14 +618,25 @@ class ChatActivity : Activity() {
         status.text = "Орвик формирует ответ…"
         scope.launch(Dispatchers.IO) {
             try {
+                var lastUiUpdate = 0L
                 engine.sendUserPrompt(prompt, predictLength = 256).collect { token ->
                     answer.append(token)
-                    withContext(Dispatchers.Main) {
-                        answerView.text = answer.toString()
-                        scroll.post { scroll.fullScroll(ScrollView.FOCUS_DOWN) }
+                    val now = android.os.SystemClock.elapsedRealtime()
+                    if (now - lastUiUpdate >= 45L) {
+                        lastUiUpdate = now
+                        withContext(Dispatchers.Main) {
+                            answerView.text = answer.toString()
+                            scroll.post { scroll.fullScroll(ScrollView.FOCUS_DOWN) }
+                        }
                     }
                 }
-                val finalAnswer = answer.toString().trim()
+                // Flush the final tokens even when generation finishes before the next UI tick.
+                val generatedText = answer.toString()
+                withContext(Dispatchers.Main) {
+                    answerView.text = generatedText
+                    scroll.post { scroll.fullScroll(ScrollView.FOCUS_DOWN) }
+                }
+                val finalAnswer = generatedText.trim()
                 if (finalAnswer.isNotEmpty()) {
                     db.addMessages(conversationId, listOf("assistant" to finalAnswer))
                 }
