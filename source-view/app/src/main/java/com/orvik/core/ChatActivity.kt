@@ -1,11 +1,14 @@
 package com.orvik.core
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.Typeface
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.provider.OpenableColumns
+import android.provider.MediaStore
+import androidx.core.content.FileProvider
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.graphics.drawable.GradientDrawable
@@ -57,6 +60,7 @@ class ChatActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var attachmentBar: LinearLayout
     private val pendingAttachments = mutableListOf<ChatAttachment>()
+    private var cameraPhotoUri: Uri? = null
     private lateinit var engine: InferenceEngine
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var conversationId = -1L
@@ -461,6 +465,15 @@ class ChatActivity : Activity() {
     }
 
     private fun chooseAttachment() {
+        AlertDialog.Builder(this)
+            .setTitle("Добавить вложение")
+            .setItems(arrayOf("Сделать фото", "Выбрать фото или файл")) { _, which ->
+                if (which == 0) openCamera() else openFilePicker()
+            }
+            .show()
+    }
+
+    private fun openFilePicker() {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "*/*"
@@ -470,9 +483,39 @@ class ChatActivity : Activity() {
         startActivityForResult(intent, REQUEST_ATTACHMENT)
     }
 
+    private fun openCamera() {
+        try {
+            val cameraDir = File(cacheDir, "camera").apply { mkdirs() }
+            val photo = File(cameraDir, "orvik_\${System.currentTimeMillis()}.jpg")
+            cameraPhotoUri = FileProvider.getUriForFile(this, "$packageName.fileprovider", photo)
+            val intent = Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
+                putExtra(MediaStore.EXTRA_OUTPUT, cameraPhotoUri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            }
+            if (intent.resolveActivity(packageManager) == null) {
+                Toast.makeText(this, "На устройстве не найдено приложение камеры", Toast.LENGTH_SHORT).show()
+                return
+            }
+            startActivityForResult(intent, REQUEST_CAMERA)
+        } catch (e: Exception) {
+            Toast.makeText(this, "Не удалось открыть камеру: \${e.message}", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun addCameraPhoto(uri: Uri) {
+        pendingAttachments.removeAll { it.uri == uri }
+        pendingAttachments.add(ChatAttachment(uri, "Фото с камеры", "image/jpeg"))
+        renderAttachments()
+    }
+
     @Deprecated("Use the platform document picker result API")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_CAMERA) {
+            if (resultCode == RESULT_OK) cameraPhotoUri?.let { addCameraPhoto(it) }
+            else cameraPhotoUri?.let { runCatching { contentResolver.delete(it, null, null) } }
+            return
+        }
         if (requestCode != REQUEST_ATTACHMENT || resultCode != RESULT_OK) return
         val uri = data?.data ?: return
         try {
@@ -764,6 +807,7 @@ class ChatActivity : Activity() {
 
     companion object {
         private const val REQUEST_ATTACHMENT = 4207
+        private const val REQUEST_CAMERA = 4208
         const val EXTRA_CONVERSATION_ID = "conversation_id"
     }
 }
