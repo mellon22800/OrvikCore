@@ -612,7 +612,7 @@ class ChatActivity : Activity() {
 
     private fun requestedSearchTool(message: String): String? {
         val value = message.lowercase()
-        val explicitSearch = listOf("поищи", "найди в интернете", "загугли", "поиск в интернете", "проверь в интернете", "последние новости").any { value.contains(it) }
+        val explicitSearch = listOf("поищи", "найди в интернете", "загугли", "поиск в интернете", "проверь в интернете", "последние новости", "найди на youtube", "найди на ютуб", "поищи на youtube", "поищи на ютуб", "поищи github", "найди репозитории").any { value.contains(it) }
         if (!explicitSearch) return null
         return when {
             value.contains("github") || value.contains("гитхаб") || value.contains("репозитор") -> "github"
