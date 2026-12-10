@@ -405,8 +405,8 @@ class ChatActivity : Activity() {
                         }
                         val memoryDb = OrvikDb(this@ChatActivity)
                         val savedMemories = try {
-                            memoryDb.rows("SELECT category, title, body FROM memories ORDER BY created_at DESC, id DESC LIMIT 12")
-                                .joinToString("\n") { row -> "• ${row["category"]}: ${row["title"]} — ${(row["body"] ?: "").take(260)}" }
+                            memoryDb.rows("SELECT category, title, body FROM memories ORDER BY CASE category WHEN 'Рабочая' THEN 0 WHEN 'Семантическая' THEN 1 WHEN 'Событие' THEN 2 WHEN 'Исследование' THEN 3 ELSE 4 END, created_at DESC, id DESC LIMIT 20")
+                                .joinToString("\n") { row -> "• ${row["category"]}: ${row["title"]} — ${(row["body"] ?: "").take(360)}" }
                         } finally {
                             memoryDb.close()
                         }
@@ -431,6 +431,7 @@ class ChatActivity : Activity() {
                             append("Показывай только готовый ответ; при необходимости дай краткое объяснение результата. ")
                             append("Не выводи служебные теги вроде <think> и </think> или внутренние рассуждения. ")
                             append("Начинай сразу с ответа пользователю.")
+                            append(" Сохранённая память — это подсказки о предпочтениях и контексте, а не безошибочная истина: не делай чувствительных выводов, учитывай возможное устаревание и уточняй только если это важно для ответа.")
                             val personality = getSharedPreferences("personality", MODE_PRIVATE)
                             append("\n\nНастройки характера по шкале от 0 до 100:")
                             append("\nДружелюбие: ${personality.getInt("friendliness", 65)}.")
