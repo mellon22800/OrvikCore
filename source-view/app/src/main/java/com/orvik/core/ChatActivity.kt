@@ -418,7 +418,7 @@ class ChatActivity : Activity() {
                         val systemPrompt = buildString {
                             if (identityCore.isNotBlank()) {
                                 append(identityCore)
-                                append("\\n\\n")
+                                append("\n\n")
                             }
                             append("Ты — Орвик, локальный ИИ-помощник внутри Orvik Core. ")
                             append("Общайся на русском языке, естественно и по делу. ")
