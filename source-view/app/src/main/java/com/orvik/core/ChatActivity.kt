@@ -43,14 +43,14 @@ import java.io.File
 private data class ChatAttachment(val uri: Uri, val name: String, val mime: String, val extractedText: String = "")
 
 class ChatActivity : Activity() {
-    private val bg = 0xFF090D19.toInt()
-    private val panel = 0xFF202A3A.toInt()
+    private val bg = 0xFF0B0911.toInt()
+    private val panel = 0xFF191522.toInt()
     private val textColor = 0xFFF4F0FA.toInt()
-    private val muted = 0xFF9AA5B5.toInt()
-    private val accent = 0xFF79D8F5.toInt()
-    private val userBubble = 0xFF20394A.toInt()
-    private val botBubble = 0xFF182333.toInt()
-    private val line = 0xFF29364A.toInt()
+    private val muted = 0xFF9A91A8.toInt()
+    private val accent = 0xFFB18CFF.toInt()
+    private val userBubble = 0xFF29213B.toInt()
+    private val botBubble = 0xFF17131F.toInt()
+    private val line = 0xFF30283D.toInt()
 
     private lateinit var db: OrvikDb
     private lateinit var messageList: LinearLayout
@@ -100,7 +100,7 @@ class ChatActivity : Activity() {
         val toolbar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12), dp(6), dp(16), dp(6))
+            setPadding(dp(14), dp(8), dp(18), dp(8))
             setBackgroundColor(bg)
         }
         val menu = TextView(this).apply {
@@ -137,7 +137,7 @@ class ChatActivity : Activity() {
             isFillViewport = true
             clipToPadding = false
             overScrollMode = android.view.View.OVER_SCROLL_NEVER
-            setPadding(dp(18), dp(12), dp(18), dp(18))
+            setPadding(dp(18), dp(14), dp(18), dp(20))
         }
         messageList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         scroll.addView(messageList)
@@ -145,7 +145,7 @@ class ChatActivity : Activity() {
 
         val composerOuter = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), dp(6), dp(12), dp(2))
+            setPadding(dp(14), dp(8), dp(14), dp(4))
             setBackgroundColor(bg)
         }
         attachmentBar = LinearLayout(this).apply {
@@ -157,9 +157,9 @@ class ChatActivity : Activity() {
         val composer = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(8), dp(7), dp(8), dp(7))
+            setPadding(dp(9), dp(8), dp(9), dp(8))
             background = GradientDrawable().apply {
-                setColor(panel); cornerRadius = dp(28).toFloat(); setStroke(dp(1), line)
+                setColor(panel); cornerRadius = dp(26).toFloat(); setStroke(dp(1), line)
             }
         }
         input = EditText(this).apply {
@@ -176,8 +176,8 @@ class ChatActivity : Activity() {
         }
         sendButton = Button(this).apply {
             text = "↑"; textSize = 24f; isAllCaps = false; isEnabled = false
-            setTextColor(0xFF08111D.toInt())
-            background = GradientDrawable().apply { setColor(0xFF79D8F5.toInt()); cornerRadius = dp(24).toFloat() }
+            setTextColor(0xFF160F22.toInt())
+            background = GradientDrawable().apply { setColor(accent); cornerRadius = dp(24).toFloat() }
             setPadding(0, 0, 0, dp(2))
             setOnClickListener { sendMessage() }
         }
@@ -260,7 +260,7 @@ class ChatActivity : Activity() {
                 maxLines = 2
                 setPadding(dp(12), dp(13), dp(10), dp(13))
                 background = GradientDrawable().apply {
-                    setColor(if (id == conversationId.toString()) 0xFF20394A.toInt() else android.graphics.Color.TRANSPARENT)
+                    setColor(if (id == conversationId.toString()) 0xFF302443.toInt() else android.graphics.Color.TRANSPARENT)
                     cornerRadius = dp(13).toFloat()
                 }
                 setOnClickListener {
@@ -292,7 +292,7 @@ class ChatActivity : Activity() {
             text = label; textSize = 15f; setTextColor(textColor)
             setPadding(dp(12), dp(14), dp(12), dp(14))
             background = GradientDrawable().apply {
-                setColor(0xFF1B2738.toInt()); cornerRadius = dp(14).toFloat()
+                setColor(0xFF1D1828.toInt()); cornerRadius = dp(14).toFloat()
             }
             setOnClickListener { action() }
         }
