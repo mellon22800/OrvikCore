@@ -772,6 +772,65 @@ class ChatActivity : Activity() {
         }
     }
 
+    private fun displayableAnswer(raw: String): String {
+        var value = raw
+        // Hide complete reasoning blocks and unfinished trailing blocks during streaming.
+        value = value.replace(Regex("(?is)<think\\b[^>]*>.*?</think\\s*>"), "")
+        val openThink = Regex("(?is)<think\\b[^>]*>").find(value)
+        if (openThink != null) value = value.substring(0, openThink.range.first)
+        value = value.replace(Regex("(?is)</?think\\s*>"), "")
+        return value.trimStart()
+    }
+
+    private fun addAssistantActions(column: LinearLayout, body: TextView, messageId: Long) {
+        val existing = column.findViewWithTag<android.view.View>("assistant_actions_$messageId")
+        if (existing != null) column.removeView(existing)
+        val rating = db.messageFeedback(messageId)
+        val actionRow = LinearLayout(this).apply {
+            tag = "assistant_actions_$messageId"
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(7), 0, 0)
+        }
+
+        fun action(label: String, selected: Boolean = false, onClick: () -> Unit) {
+            val item = TextView(this).apply {
+                text = label
+                textSize = 12f
+                setTextColor(if (selected) accent else muted)
+                setPadding(dp(7), dp(6), dp(7), dp(6))
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { onClick() }
+            }
+            actionRow.addView(item, LinearLayout.LayoutParams(-2, -2))
+        }
+
+        action("Копировать") {
+            val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+            clipboard.setPrimaryClip(ClipData.newPlainText("Ответ Орвика", body.text.toString()))
+            Toast.makeText(this, "Ответ скопирован", Toast.LENGTH_SHORT).show()
+        }
+        action("Поделиться") {
+            val share = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, body.text.toString())
+            }
+            startActivity(Intent.createChooser(share, "Поделиться ответом Орвика"))
+        }
+        action("👍", rating == 1) {
+            db.setMessageFeedback(messageId, 1)
+            addAssistantActions(column, body, messageId)
+            Toast.makeText(this, "Оценка сохранена", Toast.LENGTH_SHORT).show()
+        }
+        action("👎", rating == -1) {
+            db.setMessageFeedback(messageId, -1)
+            addAssistantActions(column, body, messageId)
+            Toast.makeText(this, "Оценка сохранена", Toast.LENGTH_SHORT).show()
+        }
+        column.addView(actionRow)
+    }
+
     private fun addBubble(value: String, role: String, animateScroll: Boolean, messageId: Long? = null): TextView {
         val isUser = role == "user"
         val row = LinearLayout(this).apply {
