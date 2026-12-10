@@ -345,7 +345,9 @@ class ChatActivity : Activity() {
             rows.forEach { row ->
                 val role = row["role"] ?: "system"
                 if (role == "user" || role == "assistant") {
-                    addBubble(row["body"] ?: "", role, false, row["id"]?.toLongOrNull())
+                    val storedBody = row["body"] ?: ""
+                    val visibleBody = if (role == "assistant") displayableAnswer(storedBody) else storedBody
+                    addBubble(visibleBody, role, false, row["id"]?.toLongOrNull())
                 } else {
                     addNotice(row["body"] ?: "")
                 }
@@ -398,7 +400,8 @@ class ChatActivity : Activity() {
                             arrayOf(conversationId.toString())
                         ).takeLast(10).joinToString("\n") { row ->
                             val speaker = if (row["role"] == "assistant") "Орвик" else "Пользователь"
-                            "$speaker: ${(row["body"] ?: "").take(700)}"
+                            val body = row["body"] ?: ""
+                            "$speaker: ${(if (row["role"] == "assistant") displayableAnswer(body) else body).take(700)}"
                         }
                         val memoryDb = OrvikDb(this@ChatActivity)
                         val savedMemories = try {
