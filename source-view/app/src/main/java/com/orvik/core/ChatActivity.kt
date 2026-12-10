@@ -410,7 +410,16 @@ class ChatActivity : Activity() {
                         } finally {
                             memoryDb.close()
                         }
+                        val identityCore = try {
+                            assets.open("orvik_identity_core.md").bufferedReader(Charsets.UTF_8).use { it.readText() }
+                        } catch (_: Exception) {
+                            ""
+                        }
                         val systemPrompt = buildString {
+                            if (identityCore.isNotBlank()) {
+                                append(identityCore)
+                                append("\\n\\n")
+                            }
                             append("Ты — Орвик, локальный ИИ-помощник внутри Orvik Core. ")
                             append("Общайся на русском языке, естественно и по делу. ")
                             append("У тебя спокойный, самостоятельный характер: объясняй ход решения кратко, ")
