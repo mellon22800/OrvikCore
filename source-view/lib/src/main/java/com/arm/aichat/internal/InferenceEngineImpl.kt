@@ -191,12 +191,13 @@ internal class InferenceEngineImpl private constructor(
     override suspend fun setSystemPrompt(prompt: String) =
         withContext(llamaDispatcher) {
             require(prompt.isNotBlank()) { "Cannot process empty system prompt!" }
-            check(_readyForSystemPrompt) { "System prompt must be set ** RIGHT AFTER ** model loaded!" }
             check(_state.value is InferenceEngine.State.ModelReady) {
-                "Cannot process system prompt in ${_state.value.javaClass.simpleName}!"
+                "Cannot reset conversation in ${_state.value.javaClass.simpleName}!"
             }
 
-            Log.i(TAG, "Sending system prompt...")
+            // Native processSystemPrompt clears the previous conversation KV/cache state.
+            // Keep the loaded model weights and only rebuild the conversation context.
+            Log.i(TAG, "Resetting conversation context and setting system prompt...")
             _readyForSystemPrompt = false
             _state.value = InferenceEngine.State.ProcessingSystemPrompt
             processSystemPrompt(prompt).let { result ->
@@ -208,6 +209,7 @@ internal class InferenceEngineImpl private constructor(
                 }
             }
             Log.i(TAG, "System prompt processed! Awaiting user prompt...")
+            _readyForSystemPrompt = true
             _state.value = InferenceEngine.State.ModelReady
         }
 
