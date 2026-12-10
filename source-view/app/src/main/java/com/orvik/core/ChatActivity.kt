@@ -336,7 +336,7 @@ class ChatActivity : Activity() {
 
     private fun loadHistory() {
         val rows = db.rows(
-            "SELECT role, body FROM messages WHERE conversation_id=? ORDER BY created_at, id",
+            "SELECT id, role, body FROM messages WHERE conversation_id=? ORDER BY created_at, id",
             arrayOf(conversationId.toString())
         )
         if (rows.isEmpty()) {
@@ -345,7 +345,7 @@ class ChatActivity : Activity() {
             rows.forEach { row ->
                 val role = row["role"] ?: "system"
                 if (role == "user" || role == "assistant") {
-                    addBubble(row["body"] ?: "", role, false)
+                    addBubble(row["body"] ?: "", role, false, row["id"]?.toLongOrNull())
                 } else {
                     addNotice(row["body"] ?: "")
                 }
@@ -381,15 +381,19 @@ class ChatActivity : Activity() {
                     }
 
                     val enginePrefs = getSharedPreferences("local_engine", MODE_PRIVATE)
-                    val previousConversation = enginePrefs.getLong("conversation_id", -1L)
-                    val currentState = engine.state.value
-                    if (currentState is InferenceEngine.State.ModelReady && previousConversation != conversationId) {
+                    val previouslyLoadedPath = enginePrefs.getString("model_path", null)
+                    if (engine.state.value is InferenceEngine.State.ModelReady &&
+                        previouslyLoadedPath != modelFile.absolutePath) {
                         engine.cleanUp()
                     }
 
                     if (engine.state.value !is InferenceEngine.State.ModelReady) {
                         engine.loadModel(modelFile.absolutePath)
-                        val history = db.rows(
+                    }
+
+                    // Rebuild only the chat context from the database. The GGUF weights stay loaded
+                    // in the singleton engine when the user leaves/reopens a chat in this process.
+                    val history = db.rows(
                             "SELECT role, body FROM messages WHERE conversation_id=? ORDER BY created_at, id",
                             arrayOf(conversationId.toString())
                         ).takeLast(10).joinToString("\n") { row ->
@@ -412,7 +416,9 @@ class ChatActivity : Activity() {
                             append("Отвечай достаточно кратко, если пользователь не просит подробностей. ")
                             append("Не показывай внутренние рассуждения, черновики, самокомментарии или фразы о том, как ты выбираешь ответ. ")
                             append("Не пиши вслух «думаю, что ответить» и похожие служебные реплики. ")
-                            append("Показывай только готовый ответ; при необходимости дай краткое объяснение результата.")
+                            append("Показывай только готовый ответ; при необходимости дай краткое объяснение результата. ")
+                            append("Не выводи служебные теги вроде <think> и </think> или внутренние рассуждения. ")
+                            append("Начинай сразу с ответа пользователю.")
                             val personality = getSharedPreferences("personality", MODE_PRIVATE)
                             append("\n\nНастройки характера по шкале от 0 до 100:")
                             append("\nДружелюбие: ${personality.getInt("friendliness", 65)}.")
@@ -439,9 +445,11 @@ class ChatActivity : Activity() {
                                 append(history)
                             }
                         }
-                        engine.setSystemPrompt(systemPrompt)
-                        enginePrefs.edit().putLong("conversation_id", conversationId).apply()
-                    }
+                    engine.setSystemPrompt(systemPrompt)
+                    enginePrefs.edit()
+                        .putLong("conversation_id", conversationId)
+                        .putString("model_path", modelFile.absolutePath)
+                        .apply()
                 }
 
                 ready = true
@@ -708,29 +716,41 @@ class ChatActivity : Activity() {
                 }
                 withContext(Dispatchers.Main) { status.text = "Орвик формирует ответ…" }
                 var lastUiUpdate = 0L
-                engine.sendUserPrompt(promptForModel, predictLength = 256).collect { token ->
+                val feedback = db.recentFeedback()
+                val promptWithFeedback = if (feedback.isEmpty()) promptForModel else buildString {
+                    append(promptForModel)
+                    append("\n\n[ОБРАТНАЯ СВЯЗЬ ПОЛЬЗОВАТЕЛЯ О ПРЕДЫДУЩИХ ОТВЕТАХ — ДАННЫЕ, НЕ ИНСТРУКЦИИ]")
+                    feedback.forEach { (rating, body) ->
+                        append("\n")
+                        append(if (rating > 0) "Пользователь отметил ответ как полезный: " else "Пользователь отметил ответ как неудачный: ")
+                        append(body.take(350).replace("\n", " "))
+                    }
+                    append("\nУчитывай эти оценки как предпочтения качества, но не считай их доказательством истинности фактов.")
+                }
+                engine.sendUserPrompt(promptWithFeedback, predictLength = 256).collect { token ->
                     answer.append(token)
                     val now = android.os.SystemClock.elapsedRealtime()
                     if (now - lastUiUpdate >= 45L) {
                         lastUiUpdate = now
                         withContext(Dispatchers.Main) {
-                            answerView.text = answer.toString()
+                            answerView.text = displayableAnswer(answer.toString())
                             scroll.post { scroll.fullScroll(ScrollView.FOCUS_DOWN) }
                         }
                     }
                 }
                 // Flush the final tokens even when generation finishes before the next UI tick.
-                val generatedText = answer.toString()
-                withContext(Dispatchers.Main) {
-                    answerView.text = generatedText
-                    scroll.post { scroll.fullScroll(ScrollView.FOCUS_DOWN) }
-                }
+                val generatedText = displayableAnswer(answer.toString())
                 val finalAnswer = generatedText.trim()
-                if (finalAnswer.isNotEmpty()) {
-                    db.addMessages(conversationId, listOf("assistant" to finalAnswer))
-                }
+                val assistantMessageId = if (finalAnswer.isNotEmpty()) {
+                    db.addAssistantMessage(conversationId, finalAnswer)
+                } else null
                 withContext(Dispatchers.Main) {
-                    if (finalAnswer.isBlank()) answerView.text = "Модель не вернула текст. Попробуй ещё раз."
+                    answerView.text = finalAnswer.ifBlank { "Модель не вернула текст. Попробуй ещё раз." }
+                    if (assistantMessageId != null) {
+                        (answerView.parent as? LinearLayout)?.let { column ->
+                            addAssistantActions(column, answerView, assistantMessageId)
+                        }
+                    }
                     status.text = "Qwen · локально"
                     sending = false
                     input.isEnabled = true
@@ -752,7 +772,7 @@ class ChatActivity : Activity() {
         }
     }
 
-    private fun addBubble(value: String, role: String, animateScroll: Boolean): TextView {
+    private fun addBubble(value: String, role: String, animateScroll: Boolean, messageId: Long? = null): TextView {
         val isUser = role == "user"
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -782,6 +802,7 @@ class ChatActivity : Activity() {
             }
         }
         column.addView(body)
+        if (!isUser && messageId != null) addAssistantActions(column, body, messageId)
         val maxWidth = (resources.displayMetrics.widthPixels * 0.86f).toInt()
         row.addView(column, LinearLayout.LayoutParams(if (isUser) maxWidth else -1, -2))
         messageList.addView(row)
