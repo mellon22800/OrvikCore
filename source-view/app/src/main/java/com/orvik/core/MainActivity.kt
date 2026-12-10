@@ -44,11 +44,12 @@ private val GOAL_PRIORITIES = listOf("Высокий", "Средний", "Низ
 
 class ImportResult(val added: Int, val skipped: Int)
 
-class OrvikDb(context: Context) : SQLiteOpenHelper(context, "orvik.db", null, 2) {
+class OrvikDb(context: Context) : SQLiteOpenHelper(context, "orvik.db", null, 3) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE memories(id INTEGER PRIMARY KEY AUTOINCREMENT, category TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, created_at INTEGER NOT NULL)")
         db.execSQL("CREATE TABLE conversations(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, created_at INTEGER NOT NULL)")
         db.execSQL("CREATE TABLE messages(id INTEGER PRIMARY KEY AUTOINCREMENT, conversation_id INTEGER NOT NULL, role TEXT NOT NULL, body TEXT NOT NULL, created_at INTEGER NOT NULL)")
+        db.execSQL("CREATE TABLE message_feedback(message_id INTEGER PRIMARY KEY, rating INTEGER NOT NULL CHECK(rating IN (-1, 1)), updated_at INTEGER NOT NULL)")
         db.execSQL("CREATE TABLE goals(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, details TEXT NOT NULL, priority TEXT NOT NULL, status TEXT NOT NULL, created_at INTEGER NOT NULL)")
         db.execSQL("CREATE TABLE activity_log(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, details TEXT NOT NULL, created_at INTEGER NOT NULL)")
         db.execSQL("CREATE TABLE lab_entries(id INTEGER PRIMARY KEY AUTOINCREMENT, question TEXT NOT NULL, hypothesis TEXT NOT NULL, experiment TEXT NOT NULL, result TEXT NOT NULL, created_at INTEGER NOT NULL)")
@@ -62,6 +63,9 @@ class OrvikDb(context: Context) : SQLiteOpenHelper(context, "orvik.db", null, 2)
             // 0.3.0 позволяла переименовать диалог в пустое название
             db.execSQL("UPDATE conversations SET title='$DEFAULT_CONVERSATION_TITLE' WHERE TRIM(title, ' ' || char(9) || char(10) || char(13)) = ''")
             db.execSQL(MESSAGES_INDEX_SQL)
+        }
+        if (oldVersion < 3) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS message_feedback(message_id INTEGER PRIMARY KEY, rating INTEGER NOT NULL CHECK(rating IN (-1, 1)), updated_at INTEGER NOT NULL)")
         }
     }
 
@@ -85,6 +89,47 @@ class OrvikDb(context: Context) : SQLiteOpenHelper(context, "orvik.db", null, 2)
     fun delete(table: String, id: String) { writableDatabase.delete(table, "id=?", arrayOf(id)) }
 
     fun update(table: String, id: String, values: ContentValues) { writableDatabase.update(table, values, "id=?", arrayOf(id)) }
+
+    /** Сохраняет ответ и возвращает его стабильный id для действий и оценок. */
+    fun addAssistantMessage(conversationId: Long, body: String): Long {
+        val values = ContentValues().apply {
+            put("conversation_id", conversationId)
+            put("role", "assistant")
+            put("body", body)
+            put("created_at", System.currentTimeMillis())
+        }
+        return writableDatabase.insertOrThrow("messages", null, values)
+    }
+
+    /** Оценка ответа: 1 — полезный, -1 — неверный или бесполезный. */
+    fun setMessageFeedback(messageId: Long, rating: Int) {
+        require(rating == 1 || rating == -1)
+        val values = ContentValues().apply {
+            put("message_id", messageId)
+            put("rating", rating)
+            put("updated_at", System.currentTimeMillis())
+        }
+        writableDatabase.insertWithOnConflict(
+            "message_feedback", null, values, SQLiteDatabase.CONFLICT_REPLACE
+        )
+    }
+
+    fun messageFeedback(messageId: Long): Int? =
+        readableDatabase.rawQuery(
+            "SELECT rating FROM message_feedback WHERE message_id=?",
+            arrayOf(messageId.toString())
+        ).use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0) else null }
+
+    fun recentFeedback(limit: Int = 8): List<Pair<Int, String>> {
+        val out = mutableListOf<Pair<Int, String>>()
+        readableDatabase.rawQuery(
+            "SELECT f.rating, m.body FROM message_feedback f JOIN messages m ON m.id=f.message_id ORDER BY f.updated_at DESC LIMIT ?",
+            arrayOf(limit.coerceIn(1, 20).toString())
+        ).use { cursor ->
+            while (cursor.moveToNext()) out += cursor.getInt(0) to (cursor.getString(1) ?: "")
+        }
+        return out
+    }
 
     /** Диалог и его сообщения удаляются одной транзакцией. */
     fun deleteConversation(id: String) {
