@@ -799,22 +799,35 @@ class ChatActivity : Activity() {
         fun action(label: String, selected: Boolean = false, onClick: () -> Unit) {
             val item = TextView(this).apply {
                 text = label
-                textSize = 12f
+                textSize = if (label == "👍" || label == "👎") 14f else 17f
+                gravity = Gravity.CENTER
                 setTextColor(if (selected) accent else muted)
-                setPadding(dp(7), dp(6), dp(7), dp(6))
+                setPadding(dp(10), dp(7), dp(10), dp(7))
+                background = GradientDrawable().apply {
+                    setColor(if (selected) 0xFF302443.toInt() else 0xFF17131F.toInt())
+                    cornerRadius = dp(12).toFloat()
+                }
                 isClickable = true
                 isFocusable = true
+                contentDescription = when (label) {
+                    "⧉" -> "Копировать ответ"
+                    "↗" -> "Поделиться ответом"
+                    "👍" -> "Полезный ответ"
+                    else -> "Неудачный ответ"
+                }
                 setOnClickListener { onClick() }
             }
-            actionRow.addView(item, LinearLayout.LayoutParams(-2, -2))
+            actionRow.addView(item, LinearLayout.LayoutParams(-2, dp(34)).apply {
+                marginEnd = dp(6)
+            })
         }
 
-        action("Копировать") {
+        action("⧉") {
             val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
             clipboard.setPrimaryClip(ClipData.newPlainText("Ответ Орвика", body.text.toString()))
             Toast.makeText(this, "Ответ скопирован", Toast.LENGTH_SHORT).show()
         }
-        action("Поделиться") {
+        action("↗") {
             val share = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
                 putExtra(Intent.EXTRA_TEXT, body.text.toString())
