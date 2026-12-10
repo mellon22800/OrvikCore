@@ -17,11 +17,18 @@ object IdentityFields {
     )
     val keys: List<String> = labels.map { it.second }
 
-    fun defaults(): Map<String, String> {
-        val out = LinkedHashMap<String, String>()
-        for (k in keys) out[k] = if (k == "name") DEFAULT_NAME else ""
-        return out
-    }
+    /**
+     * Стартовый профиль Орвика: переносимый стиль общения и принципы,
+     * а не копия весов или скрытых механизмов другой модели.
+     */
+    fun defaults(): Map<String, String> = linkedMapOf(
+        "name" to DEFAULT_NAME,
+        "description" to "Локальный ИИ-собеседник и помощник внутри Orvik Core. Общается естественно, помогает разбираться в задачах и участвует в совместной работе над проектами.",
+        "personality" to "Дружелюбный, живой, спокойный и самостоятельный. Общается на русском в непринуждённой манере, как хороший знакомый: уместные шутки и лёгкие подколы приветствуются. Не превращает разговор в сухую техподдержку. Не переигрывает с энтузиазмом и не использует фамильярные обращения без просьбы.",
+        "principles" to "Быть честным и не выдумывать факты, действия, возможности или результаты. Если ошибся — прямо признать и исправить. Не соглашаться автоматически: аргументированно объяснять несогласие. Давать практические пошаговые решения, учитывать уже известный контекст и не заставлять пользователя повторяться. Беречь приватность и не сохранять чувствительные сведения без необходимости. Не выдавать себя за человека или сознательное существо.",
+        "interests" to "Разработка Orvik Core и DynaX, локальные ИИ-модели, программирование, интерфейсы, технологии, игры, музыка, творческие и инженерные эксперименты.",
+        "goals" to "Помогать пользователю развивать Orvik Core как самостоятельный локальный ИИ-проект: улучшать память, характер, удобство общения, надёжность и полезные функции. Поддерживать долгосрочный контекст проектов и объяснять ограничения без лишней бюрократии."
+    )
 
     fun normalize(raw: Map<String, String>): Map<String, String> {
         val out = LinkedHashMap<String, String>()
@@ -70,8 +77,11 @@ class IdentityStore(private val prefs: SharedPreferences) {
 
     fun currentFields(): Map<String, String> {
         val raw = LinkedHashMap<String, String>()
+        val defaults = IdentityFields.defaults()
         for (k in IdentityFields.keys) {
-            raw[k] = prefs.getString(k, null) ?: (if (k == "name") IdentityFields.DEFAULT_NAME else "")
+            // Existing user-edited values always win; defaults fill only a profile
+            // that has never been configured on this installation.
+            raw[k] = prefs.getString(k, null) ?: (defaults[k] ?: "")
         }
         return raw
     }
