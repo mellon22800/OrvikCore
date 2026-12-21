@@ -71,6 +71,8 @@ class ChatActivity : Activity() {
     private var drawerOpen = false
     private var touchStartX = 0f
     private var touchStartY = 0f
+    private lateinit var personalityButton: TextView
+    private var personalityId: String = "friend"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -131,6 +133,20 @@ class ChatActivity : Activity() {
         heading.addView(title)
         heading.addView(status)
         toolbar.addView(heading, LinearLayout.LayoutParams(0, -2, 1f))
+        personalityId = getSharedPreferences("chat_personalities", MODE_PRIVATE)
+            .getString("chat_$conversationId", "friend") ?: "friend"
+        personalityButton = TextView(this).apply {
+            text = "Характер: ${PersonalityPresets.get(personalityId).title}"
+            textSize = 11f
+            setTextColor(accent)
+            gravity = Gravity.CENTER
+            setPadding(dp(9), dp(7), dp(9), dp(7))
+            background = GradientDrawable().apply {
+                setColor(panel); cornerRadius = dp(14).toFloat(); setStroke(dp(1), line)
+            }
+            setOnClickListener { showPersonalityPicker() }
+        }
+        toolbar.addView(personalityButton, LinearLayout.LayoutParams(-2, dp(38)))
         root.addView(toolbar, LinearLayout.LayoutParams(-1, dp(58)))
 
         scroll = ScrollView(this).apply {
@@ -431,6 +447,9 @@ class ChatActivity : Activity() {
                             append("Показывай только готовый ответ; при необходимости дай краткое объяснение результата. ")
                             append("Не выводи служебные теги вроде <think> и </think> или внутренние рассуждения. ")
                             append("Начинай сразу с ответа пользователю.")
+                            append("\\n\\nРежим характера текущего диалога: ${PersonalityPresets.get(personalityId).title}.")
+                            append("\\n")
+                            append(PersonalityPresets.get(personalityId).prompt)
                             append(" Сохранённая память — это подсказки о предпочтениях и контексте, а не безошибочная истина: не делай чувствительных выводов, учитывай возможное устаревание и уточняй только если это важно для ответа.")
                             val personality = getSharedPreferences("personality", MODE_PRIVATE)
                             append("\n\nНастройки характера по шкале от 0 до 100:")
@@ -482,6 +501,42 @@ class ChatActivity : Activity() {
                 }
                 messageList.addView(openModels)
             }
+        }
+    }
+
+    private fun showPersonalityPicker() {
+        val presets = PersonalityPresets.all
+        val labels = presets.map { "${it.title} — ${it.subtitle}" }.toTypedArray()
+        val selected = presets.indexOfFirst { it.id == personalityId }.coerceAtLeast(0)
+        AlertDialog.Builder(this)
+            .setTitle("Характер этого диалога")
+            .setSingleChoiceItems(labels, selected) { dialog, which ->
+                val chosen = presets[which]
+                personalityId = chosen.id
+                getSharedPreferences("chat_personalities", MODE_PRIVATE).edit()
+                    .putString("chat_$conversationId", personalityId).apply()
+                personalityButton.text = "Характер: ${chosen.title}"
+                dialog.dismiss()
+                if (ready) {
+                    // Recreate the engine context with the selected mode on the next message.
+                    updateActivePersonalityPrompt(chosen.prompt)
+                }
+                Toast.makeText(this, "Режим «${chosen.title}» сохранён для этого чата", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("Закрыть", null)
+            .show()
+    }
+
+    private fun updateActivePersonalityPrompt(modePrompt: String) {
+        // setSystemPrompt is synchronous in the current inference SDK.
+        val existing = getSharedPreferences("chat_personalities", MODE_PRIVATE)
+            .getString("base_prompt_$conversationId", null)
+        if (!existing.isNullOrBlank()) {
+            engine.setSystemPrompt(existing + "\\n\\nРежим характера текущего диалога: " +
+                PersonalityPresets.get(personalityId).title + ".\\n" + modePrompt)
+        } else {
+            // On older chat sessions the base prompt is rebuilt during the next Activity launch.
+            status.text = "Характер: ${PersonalityPresets.get(personalityId).title} · перезапусти чат для применения"
         }
     }
 
