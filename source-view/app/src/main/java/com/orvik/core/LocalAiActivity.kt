@@ -50,7 +50,7 @@ class LocalAiActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.statusBarColor = OrvikTheme.BG
-        window.navigationBarColor = 0xFF090D19.toInt()
+        window.navigationBarColor = OrvikTheme.BG
         downloads = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
         prefs = getSharedPreferences("local_models", MODE_PRIVATE)
         buildUi()
@@ -77,7 +77,7 @@ class LocalAiActivity : Activity() {
     private fun buildUi() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(0xFF090D19.toInt())
+            background = OrvikTheme.page(this@LocalAiActivity)
         }
         val header = TextView(this).apply {
             text = "ЛОКАЛЬНАЯ МОДЕЛЬ"
@@ -97,12 +97,15 @@ class LocalAiActivity : Activity() {
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
         addText(body, "Каталог моделей", OrvikTheme.ACCENT, 17f)
-        addText(body, model.name, 0xFFF4F0FA.toInt(), 19f)
+        addText(body, model.name, OrvikTheme.TEXT, 19f)
         addText(body, model.description, OrvikTheme.MUTED, 14f)
-        addText(body, "Формат: GGUF · Размер: 2,52 ГиБ · Лицензия: ${model.license}", 0xFF9AA5B5.toInt(), 12f)
+        addText(body, "Формат: GGUF · Размер: 2,52 ГиБ · Лицензия: ${model.license}", OrvikTheme.MUTED, 12f)
         addText(body, "Источник: Hugging Face · SHA-256 проверяется после загрузки.", 0xFF9AA5B5.toInt(), 12f)
 
-        statusText = addText(body, "Проверка состояния…", 0xFFF4F0FA.toInt(), 14f)
+        statusText = addText(body, "Проверка состояния…", OrvikTheme.TEXT, 14f).apply {
+            background = OrvikTheme.glass(this@LocalAiActivity, 18)
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+        }
         progressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 1000
             progress = 0
@@ -122,6 +125,8 @@ class LocalAiActivity : Activity() {
         val back = Button(this).apply {
             text = "Назад"
             isAllCaps = false
+            setTextColor(OrvikTheme.TEXT)
+            background = OrvikTheme.glass(this@LocalAiActivity, 18, true)
             setOnClickListener { finish() }
         }
         root.addView(back, LinearLayout.LayoutParams(-1, -2))
