@@ -100,7 +100,7 @@ class LocalAiActivity : Activity() {
         addText(body, model.name, OrvikTheme.TEXT, 19f)
         addText(body, model.description, OrvikTheme.MUTED, 14f)
         addText(body, "Формат: GGUF · Размер: 2,52 ГиБ · Лицензия: ${model.license}", OrvikTheme.MUTED, 12f)
-        addText(body, "Источник: Hugging Face · SHA-256 проверяется после загрузки.", 0xFF9AA5B5.toInt(), 12f)
+        addText(body, "Источник: Hugging Face · SHA-256 проверяется после загрузки.", OrvikTheme.MUTED, 12f)
 
         statusText = addText(body, "Проверка состояния…", OrvikTheme.TEXT, 14f).apply {
             background = OrvikTheme.glass(this@LocalAiActivity, 18)
@@ -110,7 +110,7 @@ class LocalAiActivity : Activity() {
             max = 1000
             progress = 0
             progressTintList = android.content.res.ColorStateList.valueOf(OrvikTheme.ACCENT)
-            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(0xFF30283A.toInt())
+            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(0xFF30243D.toInt())
         }
         body.addView(progressBar, LinearLayout.LayoutParams(-1, dp(12)))
         progressText = addText(body, "", 0xFF9AA5B5.toInt(), 12f)
@@ -149,7 +149,7 @@ class LocalAiActivity : Activity() {
             text = label
             isAllCaps = false
             textSize = 14f
-            setTextColor(0xFFF4F0FA.toInt())
+            setTextColor(OrvikTheme.TEXT)
             background = OrvikTheme.accent(this@LocalAiActivity, 18)
             setOnClickListener { action() }
         }
