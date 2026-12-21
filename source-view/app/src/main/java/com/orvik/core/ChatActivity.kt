@@ -477,7 +477,13 @@ class ChatActivity : Activity() {
                                 append(history)
                             }
                         }
-                    engine.setSystemPrompt(systemPrompt)
+                    getSharedPreferences("chat_personalities", MODE_PRIVATE).edit()
+                        .putString("base_prompt_$conversationId", systemPrompt).apply()
+                    engine.setSystemPrompt(
+                        systemPrompt + "\\n\\nРежим характера текущего диалога: " +
+                            PersonalityPresets.get(personalityId).title + ".\\n" +
+                            PersonalityPresets.get(personalityId).prompt
+                    )
                     enginePrefs.edit()
                         .putLong("conversation_id", conversationId)
                         .putString("model_path", modelFile.absolutePath)
