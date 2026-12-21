@@ -503,6 +503,11 @@ class ChatActivity : Activity() {
                     }
                 }
                 messageList.addView(openModels)
+            } finally {
+                if (engineLockHeld) {
+                    engineLockHeld = false
+                    OrvikInferenceGate.mutex.unlock()
+                }
             }
         }
     }
@@ -771,7 +776,19 @@ class ChatActivity : Activity() {
         val answer = StringBuilder()
         status.text = "Орвик формирует ответ…"
         scope.launch(Dispatchers.IO) {
+            OrvikInferenceGate.mutex.lock()
             try {
+                // A shared engine serves every chat. Restore this conversation's prompt
+                // after acquiring the lock so another chat cannot overwrite its personality.
+                val promptPrefs = getSharedPreferences("chat_personalities", MODE_PRIVATE)
+                val basePrompt = promptPrefs.getString("base_prompt_$conversationId", "").orEmpty()
+                if (basePrompt.isNotBlank()) {
+                    val preset = PersonalityPresets.get(personalityId)
+                    engine.setSystemPrompt(
+                        basePrompt + "\n\nФормат ответа: показывай только готовый ответ пользователю. Не выводи внутренние рассуждения, служебные заметки, метки ролей, статусы генерации, названия инструментов или технические комментарии.\n\nРежим характера текущего диалога: " +
+                            preset.title + ".\n" + preset.prompt
+                    )
+                }
                 val searchTool = requestedSearchTool(userText)
                 val promptForModel = if (searchTool == null) {
                     prompt
@@ -859,6 +876,8 @@ class ChatActivity : Activity() {
                     input.isEnabled = true
                     sendButton.isEnabled = true
                 }
+            } finally {
+                OrvikInferenceGate.mutex.unlock()
             }
         }
     }
@@ -1030,10 +1049,6 @@ class ChatActivity : Activity() {
         val enginePrefs = getSharedPreferences("local_engine", MODE_PRIVATE)
         if (enginePrefs.getInt("chat_activity_pid", -1) == android.os.Process.myPid()) {
             enginePrefs.edit().remove("chat_activity_pid").apply()
-        }
-        if (engineLockHeld) {
-            engineLockHeld = false
-            OrvikInferenceGate.mutex.unlock()
         }
         db.close()
         super.onDestroy()
