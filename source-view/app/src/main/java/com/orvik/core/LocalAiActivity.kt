@@ -49,7 +49,7 @@ class LocalAiActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = 0xFF090D19.toInt()
+        window.statusBarColor = OrvikTheme.BG
         window.navigationBarColor = 0xFF090D19.toInt()
         downloads = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
         prefs = getSharedPreferences("local_models", MODE_PRIVATE)
@@ -81,10 +81,10 @@ class LocalAiActivity : Activity() {
         }
         val header = TextView(this).apply {
             text = "ЛОКАЛЬНАЯ МОДЕЛЬ"
-            setTextColor(0xFFF4F0FA.toInt())
+            setTextColor(OrvikTheme.TEXT)
             textSize = 21f
             setPadding(dp(20), dp(24), dp(16), dp(20))
-            background = android.graphics.drawable.GradientDrawable().apply { setColor(0xFF151C2B.toInt()); cornerRadius = dp(22).toFloat() }
+            background = OrvikTheme.glass(this@LocalAiActivity, 22, true)
         }
         root.addView(header)
 
@@ -96,9 +96,9 @@ class LocalAiActivity : Activity() {
         scroll.addView(body)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
-        addText(body, "Каталог моделей", 0xFF79D8F5.toInt(), 17f)
+        addText(body, "Каталог моделей", OrvikTheme.ACCENT, 17f)
         addText(body, model.name, 0xFFF4F0FA.toInt(), 19f)
-        addText(body, model.description, 0xFF9AA5B5.toInt(), 14f)
+        addText(body, model.description, OrvikTheme.MUTED, 14f)
         addText(body, "Формат: GGUF · Размер: 2,52 ГиБ · Лицензия: ${model.license}", 0xFF9AA5B5.toInt(), 12f)
         addText(body, "Источник: Hugging Face · SHA-256 проверяется после загрузки.", 0xFF9AA5B5.toInt(), 12f)
 
@@ -106,6 +106,8 @@ class LocalAiActivity : Activity() {
         progressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 1000
             progress = 0
+            progressTintList = android.content.res.ColorStateList.valueOf(OrvikTheme.ACCENT)
+            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(0xFF30283A.toInt())
         }
         body.addView(progressBar, LinearLayout.LayoutParams(-1, dp(12)))
         progressText = addText(body, "", 0xFF9AA5B5.toInt(), 12f)
@@ -143,7 +145,7 @@ class LocalAiActivity : Activity() {
             isAllCaps = false
             textSize = 14f
             setTextColor(0xFFF4F0FA.toInt())
-            background = android.graphics.drawable.GradientDrawable().apply { setColor(0xFF24364A.toInt()); cornerRadius = dp(18).toFloat(); setStroke(dp(1), 0xFF29364A.toInt()) }
+            background = OrvikTheme.accent(this@LocalAiActivity, 18)
             setOnClickListener { action() }
         }
         actions.addView(button, LinearLayout.LayoutParams(-1, -2))
