@@ -149,7 +149,7 @@ class LocalAiActivity : Activity() {
             text = label
             isAllCaps = false
             textSize = 14f
-            setTextColor(OrvikTheme.TEXT)
+            setTextColor(0xFF1A1324.toInt())
             background = OrvikTheme.accent(this@LocalAiActivity, 18)
             setOnClickListener { action() }
         }
