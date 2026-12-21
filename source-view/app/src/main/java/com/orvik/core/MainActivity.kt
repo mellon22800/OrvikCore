@@ -467,7 +467,7 @@ class MainActivity : Activity() {
             val e = EditText(this).apply {
                 setText(current[key] ?: "")
                 setTextColor(TEXT); setHintTextColor(MUTED); hint = "Заполнить…"
-                background = GradientDrawable().apply { setColor(PANEL); cornerRadius = dp(14).toFloat(); setStroke(dp(1), 0xFF29364A.toInt()) }; setPadding(dp(12), dp(8), dp(12), dp(8)); minLines = if (key == "name") 1 else 2
+                background = GradientDrawable().apply { setColor(PANEL); cornerRadius = dp(14).toFloat(); setStroke(dp(1), 0x665A4B79) }; setPadding(dp(12), dp(8), dp(12), dp(8)); minLines = if (key == "name") 1 else 2
             }
             content.addView(e); edits[key] = e
         }
