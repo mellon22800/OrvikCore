@@ -414,15 +414,15 @@ class ChatActivity : Activity() {
                     val history = db.rows(
                             "SELECT role, body FROM messages WHERE conversation_id=? ORDER BY created_at, id",
                             arrayOf(conversationId.toString())
-                        ).takeLast(10).joinToString("\n") { row ->
+                        ).takeLast(6).joinToString("\n") { row ->
                             val speaker = if (row["role"] == "assistant") "Орвик" else "Пользователь"
                             val body = row["body"] ?: ""
-                            "$speaker: ${(if (row["role"] == "assistant") displayableAnswer(body) else body).take(700)}"
+                            "$speaker: ${(if (row["role"] == "assistant") displayableAnswer(body) else body).take(420)}"
                         }
                         val memoryDb = OrvikDb(this@ChatActivity)
                         val savedMemories = try {
-                            memoryDb.rows("SELECT category, title, body FROM memories ORDER BY CASE category WHEN 'Рабочая' THEN 0 WHEN 'Семантическая' THEN 1 WHEN 'Событие' THEN 2 WHEN 'Исследование' THEN 3 ELSE 4 END, created_at DESC, id DESC LIMIT 20")
-                                .joinToString("\n") { row -> "• ${row["category"]}: ${row["title"]} — ${(row["body"] ?: "").take(360)}" }
+                            memoryDb.rows("SELECT category, title, body FROM memories ORDER BY CASE category WHEN 'Рабочая' THEN 0 WHEN 'Семантическая' THEN 1 WHEN 'Событие' THEN 2 WHEN 'Исследование' THEN 3 ELSE 4 END, created_at DESC, id DESC LIMIT 8")
+                                .joinToString("\n") { row -> "• ${row["category"]}: ${row["title"]} — ${(row["body"] ?: "").take(220)}" }
                         } finally {
                             memoryDb.close()
                         }
@@ -477,8 +477,8 @@ class ChatActivity : Activity() {
                     getSharedPreferences("chat_personalities", MODE_PRIVATE).edit()
                         .putString("base_prompt_$conversationId", systemPrompt).apply()
                     engine.setSystemPrompt(
-                        systemPrompt + "\\n\\nРежим характера текущего диалога: " +
-                            PersonalityPresets.get(personalityId).title + ".\\n" +
+                        systemPrompt + "\n\nФормат ответа: показывай только готовый ответ пользователю. Не выводи внутренние рассуждения, служебные заметки, метки ролей, статусы генерации, названия инструментов или технические комментарии.\n\nРежим характера текущего диалога: " +
+                            PersonalityPresets.get(personalityId).title + ".\n" +
                             PersonalityPresets.get(personalityId).prompt
                     )
                     enginePrefs.edit()
@@ -531,15 +531,35 @@ class ChatActivity : Activity() {
     }
 
     private fun updateActivePersonalityPrompt(modePrompt: String) {
-        // setSystemPrompt is synchronous in the current inference SDK.
         val existing = getSharedPreferences("chat_personalities", MODE_PRIVATE)
             .getString("base_prompt_$conversationId", null)
-        if (!existing.isNullOrBlank()) {
-            engine.setSystemPrompt(existing + "\\n\\nРежим характера текущего диалога: " +
-                PersonalityPresets.get(personalityId).title + ".\\n" + modePrompt)
-        } else {
-            // On older chat sessions the base prompt is rebuilt during the next Activity launch.
-            status.text = "Характер: ${PersonalityPresets.get(personalityId).title} · перезапусти чат для применения"
+        if (existing.isNullOrBlank()) {
+            status.text = "Характер применится после перезапуска чата"
+            return
+        }
+
+        // setSystemPrompt is suspend; update it off the UI thread and prevent a send race.
+        input.isEnabled = false
+        sendButton.isEnabled = false
+        status.text = "Применяю характер…"
+        scope.launch(Dispatchers.IO) {
+            try {
+                engine.setSystemPrompt(
+                    existing + "\n\nФормат ответа: показывай только готовый ответ пользователю. Не выводи внутренние рассуждения, служебные заметки, метки ролей, статусы генерации, названия инструментов или технические комментарии.\n\nРежим характера текущего диалога: " +
+                        PersonalityPresets.get(personalityId).title + ".\n" + modePrompt
+                )
+                withContext(Dispatchers.Main) {
+                    status.text = "Орвик · локально"
+                    input.isEnabled = true
+                    sendButton.isEnabled = true
+                }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    status.text = "Не удалось применить характер"
+                    input.isEnabled = true
+                    sendButton.isEnabled = true
+                }
+            }
         }
     }
 
@@ -798,7 +818,7 @@ class ChatActivity : Activity() {
                     }
                     append("\nУчитывай эти оценки как предпочтения качества, но не считай их доказательством истинности фактов.")
                 }
-                engine.sendUserPrompt(promptWithFeedback, predictLength = 256).collect { token ->
+                engine.sendUserPrompt(promptWithFeedback, predictLength = 192).collect { token ->
                     answer.append(token)
                     val now = android.os.SystemClock.elapsedRealtime()
                     if (now - lastUiUpdate >= 45L) {
@@ -850,6 +870,10 @@ class ChatActivity : Activity() {
         val openThink = Regex("(?is)<think\\b[^>]*>").find(value)
         if (openThink != null) value = value.substring(0, openThink.range.first)
         value = value.replace(Regex("(?is)</?think\\s*>"), "")
+        // Remove common model/control tokens and leaked role labels from user-visible text.
+        value = value.replace(Regex("(?i)<\\|(?:im_start|im_sep|im_end|fim_suffix|end_of_turn)\\|>"), "")
+        value = value.replace(Regex("(?m)^\\s*(?:assistant|final|response)\\s*[:：]\\s*"), "")
+        value = value.replace(Regex("(?m)^\\s*(?:analysis|reasoning|chain of thought)\\s*[:：].*$"), "")
         return value.trimStart()
     }
 
