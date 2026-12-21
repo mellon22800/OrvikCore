@@ -177,7 +177,12 @@ class LocalAiActivity : Activity() {
 
         val verified = file.exists() && prefs.getBoolean(KEY_VERIFIED, false)
         val activeId = prefs.getString(KEY_ACTIVE_MODEL, null)
-        val isSelected = verified && activeId == model.id
+        // There is currently one built-in model. A verified model should become active
+        // automatically, otherwise ChatActivity refuses to connect until a second manual tap.
+        if (verified && activeId != model.id) {
+            prefs.edit().putString(KEY_ACTIVE_MODEL, model.id).apply()
+        }
+        val isSelected = verified && prefs.getString(KEY_ACTIVE_MODEL, null) == model.id
 
         when {
             copying -> statusText.text = "Копирование модели…"
@@ -456,8 +461,12 @@ class LocalAiActivity : Activity() {
             handler.post {
                 verifying = false
                 if (valid) {
-                    prefs.edit().putBoolean(KEY_VERIFIED, true).remove(KEY_DOWNLOAD_ID).apply()
-                    toast("Модель загружена и проверена.")
+                    prefs.edit()
+                        .putBoolean(KEY_VERIFIED, true)
+                        .putString(KEY_ACTIVE_MODEL, model.id)
+                        .remove(KEY_DOWNLOAD_ID)
+                        .apply()
+                    toast("Модель загружена, проверена и выбрана. Можно открывать чат.")
                 } else {
                     file.delete()
                     prefs.edit().putBoolean(KEY_VERIFIED, false).remove(KEY_DOWNLOAD_ID).apply()
