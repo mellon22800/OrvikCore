@@ -10,11 +10,11 @@ import android.widget.TextView
 
 /** Первый вход в комнату Орвика. Пока это обзорный экран-заглушка без управления объектами. */
 class RoomActivity : Activity() {
-    private val bg = 0xFF090D19.toInt()
-    private val panel = 0xFF151C2B.toInt()
-    private val textColor = 0xFFF4F0FA.toInt()
-    private val muted = 0xFF9AA5B5.toInt()
-    private val accent = 0xFF79D8F5.toInt()
+    private val bg = OrvikTheme.BG
+    private val panel = OrvikTheme.PANEL
+    private val textColor = OrvikTheme.TEXT
+    private val muted = OrvikTheme.MUTED
+    private val accent = OrvikTheme.ACCENT
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -24,7 +24,7 @@ class RoomActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(18), dp(18), dp(18))
-            setBackgroundColor(bg)
+            background = OrvikTheme.page(this@RoomActivity)
         }
 
         val top = LinearLayout(this).apply {
@@ -44,7 +44,7 @@ class RoomActivity : Activity() {
             textSize = 10f
             typeface = Typeface.DEFAULT_BOLD
             setPadding(dp(10), dp(7), dp(10), dp(7))
-            background = rounded(0xFF24364A.toInt(), 30)
+            background = OrvikTheme.chip(this@RoomActivity, 30)
         }
         top.addView(observer)
         root.addView(top)
@@ -61,13 +61,7 @@ class RoomActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(dp(22), dp(24), dp(22), dp(24))
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                intArrayOf(0xFF182333.toInt(), 0xFF111827.toInt(), 0xFF151C2B.toInt())
-            ).apply {
-                cornerRadius = dp(26).toFloat()
-                setStroke(dp(1), 0xFF29364A.toInt())
-            }
+            background = OrvikTheme.glass(this@RoomActivity, 26, true)
         }
         val symbol = TextView(this).apply {
             text = "◇"
@@ -105,7 +99,7 @@ class RoomActivity : Activity() {
             textSize = 12f
             gravity = Gravity.CENTER
             setPadding(dp(8), dp(12), dp(8), dp(12))
-            background = rounded(panel, 18)
+            background = OrvikTheme.glass(this@RoomActivity, 18)
         }
         root.addView(status)
 
@@ -115,7 +109,7 @@ class RoomActivity : Activity() {
             textSize = 15f
             gravity = Gravity.CENTER
             setPadding(dp(16), dp(15), dp(16), dp(15))
-            background = rounded(0xFF24364A.toInt(), 18)
+            background = OrvikTheme.accent(this@RoomActivity, 18)
             isClickable = true
             isFocusable = true
             setOnClickListener { finish() }
