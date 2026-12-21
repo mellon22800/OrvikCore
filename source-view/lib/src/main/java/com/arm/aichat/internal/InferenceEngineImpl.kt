@@ -114,6 +114,8 @@ internal class InferenceEngineImpl private constructor(
     override val state: StateFlow<InferenceEngine.State> = _state.asStateFlow()
 
     private var _readyForSystemPrompt = false
+    private var _nativeInitialized = false
+    private var _nativeModelLoaded = false
     @Volatile
     private var _cancelGeneration = false
 
@@ -134,12 +136,15 @@ internal class InferenceEngineImpl private constructor(
                 Log.i(TAG, "Loading native library...")
                 System.loadLibrary("ai-chat")
                 init(nativeLibDir)
+                _nativeInitialized = true
                 _state.value = InferenceEngine.State.Initialized
                 Log.i(TAG, "Native library loaded! System info: \n${systemInfo()}")
 
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to load native library", e)
-                throw e
+            } catch (failure: Throwable) {
+                val error = failure as? Exception
+                    ?: RuntimeException("Native engine initialization failed: ${failure.javaClass.simpleName}: ${failure.message}", failure)
+                Log.e(TAG, "Failed to load native library", failure)
+                _state.value = InferenceEngine.State.Error(error)
             }
         }
     }
@@ -167,6 +172,7 @@ internal class InferenceEngineImpl private constructor(
                 load(pathToModel).let {
                     // TODO-han.yin: find a better way to pass other error codes
                     if (it != 0) throw UnsupportedArchitectureException()
+                    _nativeModelLoaded = true
                 }
                 prepare().let {
                     if (it != 0) throw IOException("Failed to prepare resources")
@@ -176,10 +182,12 @@ internal class InferenceEngineImpl private constructor(
 
                 _cancelGeneration = false
                 _state.value = InferenceEngine.State.ModelReady
-            } catch (e: Exception) {
-                Log.e(TAG, (e.message ?: "Error loading model") + "\n" + pathToModel, e)
-                _state.value = InferenceEngine.State.Error(e)
-                throw e
+            } catch (failure: Throwable) {
+                val error = failure as? Exception
+                    ?: RuntimeException("Model loading failed: ${failure.javaClass.simpleName}: ${failure.message}", failure)
+                Log.e(TAG, (error.message ?: "Error loading model") + "\n" + pathToModel, failure)
+                _state.value = InferenceEngine.State.Error(error)
+                throw error
             }
         }
 
@@ -289,7 +297,8 @@ internal class InferenceEngineImpl private constructor(
                     _readyForSystemPrompt = false
                     _state.value = InferenceEngine.State.UnloadingModel
 
-                    unload()
+                    if (_nativeInitialized && _nativeModelLoaded) unload()
+                    _nativeModelLoaded = false
 
                     _state.value = InferenceEngine.State.Initialized
                     Log.i(TAG, "Model unloaded!")
@@ -297,9 +306,18 @@ internal class InferenceEngineImpl private constructor(
                 }
 
                 is InferenceEngine.State.Error -> {
-                    Log.i(TAG, "Resetting error states...")
+                    Log.i(TAG, "Recovering inference engine after an error...")
+                    if (!_nativeInitialized) {
+                        throw IllegalStateException(
+                            "Native engine did not initialize; restart the app after checking device compatibility.",
+                            state.exception
+                        )
+                    }
+                    if (_nativeModelLoaded) unload()
+                    _nativeModelLoaded = false
+                    _readyForSystemPrompt = false
                     _state.value = InferenceEngine.State.Initialized
-                    Log.i(TAG, "States reset!")
+                    Log.i(TAG, "Error state recovered; model can be loaded again.")
                     Unit
                 }
 
