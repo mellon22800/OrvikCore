@@ -6,7 +6,7 @@
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:label="Orvik Core"
-        android:theme="@android:style/Theme.Material.NoActionBar"
+        android:theme="@style/OrvikAppTheme"
         android:usesCleartextTraffic="false">
         <provider
             android:name="androidx.core.content.FileProvider"
