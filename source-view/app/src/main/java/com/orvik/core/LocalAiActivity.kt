@@ -49,8 +49,8 @@ class LocalAiActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = 0xFF090D19.toInt()
-        window.navigationBarColor = 0xFF090D19.toInt()
+        window.statusBarColor = OrvikTheme.BG
+        window.navigationBarColor = OrvikTheme.BG
         downloads = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
         prefs = getSharedPreferences("local_models", MODE_PRIVATE)
         buildUi()
@@ -77,14 +77,14 @@ class LocalAiActivity : Activity() {
     private fun buildUi() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(0xFF090D19.toInt())
+            background = OrvikTheme.page(this@LocalAiActivity)
         }
         val header = TextView(this).apply {
             text = "ЛОКАЛЬНАЯ МОДЕЛЬ"
-            setTextColor(0xFFF4F0FA.toInt())
+            setTextColor(OrvikTheme.TEXT)
             textSize = 21f
             setPadding(dp(20), dp(24), dp(16), dp(20))
-            background = android.graphics.drawable.GradientDrawable().apply { setColor(0xFF151C2B.toInt()); cornerRadius = dp(22).toFloat() }
+            background = OrvikTheme.glass(this@LocalAiActivity, 22, true)
         }
         root.addView(header)
 
@@ -96,16 +96,21 @@ class LocalAiActivity : Activity() {
         scroll.addView(body)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
-        addText(body, "Каталог моделей", 0xFF79D8F5.toInt(), 17f)
-        addText(body, model.name, 0xFFF4F0FA.toInt(), 19f)
-        addText(body, model.description, 0xFF9AA5B5.toInt(), 14f)
-        addText(body, "Формат: GGUF · Размер: 2,52 ГиБ · Лицензия: ${model.license}", 0xFF9AA5B5.toInt(), 12f)
-        addText(body, "Источник: Hugging Face · SHA-256 проверяется после загрузки.", 0xFF9AA5B5.toInt(), 12f)
+        addText(body, "Каталог моделей", OrvikTheme.ACCENT, 17f)
+        addText(body, model.name, OrvikTheme.TEXT, 19f)
+        addText(body, model.description, OrvikTheme.MUTED, 14f)
+        addText(body, "Формат: GGUF · Размер: 2,52 ГиБ · Лицензия: ${model.license}", OrvikTheme.MUTED, 12f)
+        addText(body, "Источник: Hugging Face · SHA-256 проверяется после загрузки.", OrvikTheme.MUTED, 12f)
 
-        statusText = addText(body, "Проверка состояния…", 0xFFF4F0FA.toInt(), 14f)
+        statusText = addText(body, "Проверка состояния…", OrvikTheme.TEXT, 14f).apply {
+            background = OrvikTheme.glass(this@LocalAiActivity, 18)
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+        }
         progressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 1000
             progress = 0
+            progressTintList = android.content.res.ColorStateList.valueOf(OrvikTheme.ACCENT)
+            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(0xFF30243D.toInt())
         }
         body.addView(progressBar, LinearLayout.LayoutParams(-1, dp(12)))
         progressText = addText(body, "", 0xFF9AA5B5.toInt(), 12f)
@@ -120,6 +125,8 @@ class LocalAiActivity : Activity() {
         val back = Button(this).apply {
             text = "Назад"
             isAllCaps = false
+            setTextColor(OrvikTheme.TEXT)
+            background = OrvikTheme.glass(this@LocalAiActivity, 18, true)
             setOnClickListener { finish() }
         }
         root.addView(back, LinearLayout.LayoutParams(-1, -2))
@@ -142,8 +149,8 @@ class LocalAiActivity : Activity() {
             text = label
             isAllCaps = false
             textSize = 14f
-            setTextColor(0xFFF4F0FA.toInt())
-            background = android.graphics.drawable.GradientDrawable().apply { setColor(0xFF24364A.toInt()); cornerRadius = dp(18).toFloat(); setStroke(dp(1), 0xFF29364A.toInt()) }
+            setTextColor(0xFF1A1324.toInt())
+            background = OrvikTheme.accent(this@LocalAiActivity, 18)
             setOnClickListener { action() }
         }
         actions.addView(button, LinearLayout.LayoutParams(-1, -2))
@@ -170,7 +177,12 @@ class LocalAiActivity : Activity() {
 
         val verified = file.exists() && prefs.getBoolean(KEY_VERIFIED, false)
         val activeId = prefs.getString(KEY_ACTIVE_MODEL, null)
-        val isSelected = verified && activeId == model.id
+        // There is currently one built-in model. A verified model should become active
+        // automatically, otherwise ChatActivity refuses to connect until a second manual tap.
+        if (verified && activeId != model.id) {
+            prefs.edit().putString(KEY_ACTIVE_MODEL, model.id).apply()
+        }
+        val isSelected = verified && prefs.getString(KEY_ACTIVE_MODEL, null) == model.id
 
         when {
             copying -> statusText.text = "Копирование модели…"
@@ -449,8 +461,12 @@ class LocalAiActivity : Activity() {
             handler.post {
                 verifying = false
                 if (valid) {
-                    prefs.edit().putBoolean(KEY_VERIFIED, true).remove(KEY_DOWNLOAD_ID).apply()
-                    toast("Модель загружена и проверена.")
+                    prefs.edit()
+                        .putBoolean(KEY_VERIFIED, true)
+                        .putString(KEY_ACTIVE_MODEL, model.id)
+                        .remove(KEY_DOWNLOAD_ID)
+                        .apply()
+                    toast("Модель загружена, проверена и выбрана. Можно открывать чат.")
                 } else {
                     file.delete()
                     prefs.edit().putBoolean(KEY_VERIFIED, false).remove(KEY_DOWNLOAD_ID).apply()

@@ -86,4 +86,4 @@ val State.isModelLoaded: Boolean
         this is State.ProcessingUserPrompt ||
         this is State.Generating
 
-class UnsupportedArchitectureException : Exception()
+class UnsupportedArchitectureException : Exception("Эта GGUF-модель использует архитектуру, которую текущая версия llama.cpp не поддерживает.")

@@ -43,14 +43,14 @@ import java.io.File
 private data class ChatAttachment(val uri: Uri, val name: String, val mime: String, val extractedText: String = "")
 
 class ChatActivity : Activity() {
-    private val bg = 0xFF0B0911.toInt()
-    private val panel = 0xFF191522.toInt()
-    private val textColor = 0xFFF4F0FA.toInt()
-    private val muted = 0xFF9A91A8.toInt()
-    private val accent = 0xFFB18CFF.toInt()
-    private val userBubble = 0xFF29213B.toInt()
-    private val botBubble = 0xFF17131F.toInt()
-    private val line = 0xFF30283D.toInt()
+    private val bg = OrvikTheme.BG
+    private val panel = OrvikTheme.PANEL
+    private val textColor = OrvikTheme.TEXT
+    private val muted = OrvikTheme.MUTED
+    private val accent = OrvikTheme.ACCENT
+    private val userBubble = 0xFF302343.toInt()
+    private val botBubble = 0xFF171321.toInt()
+    private val line = 0x554F4268
 
     private lateinit var db: OrvikDb
     private lateinit var messageList: LinearLayout
@@ -71,6 +71,8 @@ class ChatActivity : Activity() {
     private var drawerOpen = false
     private var touchStartX = 0f
     private var touchStartY = 0f
+    private lateinit var personalityButton: TextView
+    private var personalityId: String = "friend"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -94,14 +96,14 @@ class ChatActivity : Activity() {
         val frame = FrameLayout(this)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(bg)
+            background = OrvikTheme.page(this@ChatActivity)
         }
 
         val toolbar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(14), dp(8), dp(18), dp(8))
-            setBackgroundColor(bg)
+            background = OrvikTheme.glass(this@ChatActivity, 0, true)
         }
         val menu = TextView(this).apply {
             text = "☰"
@@ -127,10 +129,24 @@ class ChatActivity : Activity() {
             text = "Подключаю локальную модель…"
             setTextColor(muted)
             textSize = 11f
+            setPadding(dp(7), dp(3), dp(7), dp(3))
+            background = OrvikTheme.chip(this@ChatActivity, 10)
         }
         heading.addView(title)
         heading.addView(status)
         toolbar.addView(heading, LinearLayout.LayoutParams(0, -2, 1f))
+        personalityId = getSharedPreferences("chat_personalities", MODE_PRIVATE)
+            .getString("chat_$conversationId", "friend") ?: "friend"
+        personalityButton = TextView(this).apply {
+            text = "Характер: ${PersonalityPresets.get(personalityId).title}"
+            textSize = 11f
+            setTextColor(accent)
+            gravity = Gravity.CENTER
+            setPadding(dp(9), dp(7), dp(9), dp(7))
+            background = OrvikTheme.chip(this@ChatActivity, 14)
+            setOnClickListener { showPersonalityPicker() }
+        }
+        toolbar.addView(personalityButton, LinearLayout.LayoutParams(-2, dp(38)))
         root.addView(toolbar, LinearLayout.LayoutParams(-1, dp(58)))
 
         scroll = ScrollView(this).apply {
@@ -146,7 +162,7 @@ class ChatActivity : Activity() {
         val composerOuter = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14), dp(8), dp(14), dp(4))
-            setBackgroundColor(bg)
+            background = OrvikTheme.page(this@ChatActivity)
         }
         attachmentBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -158,9 +174,7 @@ class ChatActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(9), dp(8), dp(9), dp(8))
-            background = GradientDrawable().apply {
-                setColor(panel); cornerRadius = dp(26).toFloat(); setStroke(dp(1), line)
-            }
+            background = OrvikTheme.glass(this@ChatActivity, 26, true)
         }
         input = EditText(this).apply {
             hint = "Спросить что угодно"
@@ -177,7 +191,7 @@ class ChatActivity : Activity() {
         sendButton = Button(this).apply {
             text = "↑"; textSize = 24f; isAllCaps = false; isEnabled = false
             setTextColor(0xFF160F22.toInt())
-            background = GradientDrawable().apply { setColor(accent); cornerRadius = dp(24).toFloat() }
+            background = OrvikTheme.accent(this@ChatActivity, 24)
             setPadding(0, 0, 0, dp(2))
             setOnClickListener { sendMessage() }
         }
@@ -210,7 +224,7 @@ class ChatActivity : Activity() {
         val panelView = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14), dp(24), dp(14), dp(14))
-            setBackgroundColor(0xFF111A29.toInt())
+            background = OrvikTheme.glass(this@ChatActivity, 0, true)
             elevation = dp(18).toFloat()
         }
         val brand = TextView(this).apply {
@@ -398,15 +412,15 @@ class ChatActivity : Activity() {
                     val history = db.rows(
                             "SELECT role, body FROM messages WHERE conversation_id=? ORDER BY created_at, id",
                             arrayOf(conversationId.toString())
-                        ).takeLast(10).joinToString("\n") { row ->
+                        ).takeLast(6).joinToString("\n") { row ->
                             val speaker = if (row["role"] == "assistant") "Орвик" else "Пользователь"
                             val body = row["body"] ?: ""
-                            "$speaker: ${(if (row["role"] == "assistant") displayableAnswer(body) else body).take(700)}"
+                            "$speaker: ${(if (row["role"] == "assistant") displayableAnswer(body) else body).take(420)}"
                         }
                         val memoryDb = OrvikDb(this@ChatActivity)
                         val savedMemories = try {
-                            memoryDb.rows("SELECT category, title, body FROM memories ORDER BY CASE category WHEN 'Рабочая' THEN 0 WHEN 'Семантическая' THEN 1 WHEN 'Событие' THEN 2 WHEN 'Исследование' THEN 3 ELSE 4 END, created_at DESC, id DESC LIMIT 20")
-                                .joinToString("\n") { row -> "• ${row["category"]}: ${row["title"]} — ${(row["body"] ?: "").take(360)}" }
+                            memoryDb.rows("SELECT category, title, body FROM memories ORDER BY CASE category WHEN 'Рабочая' THEN 0 WHEN 'Семантическая' THEN 1 WHEN 'Событие' THEN 2 WHEN 'Исследование' THEN 3 ELSE 4 END, created_at DESC, id DESC LIMIT 8")
+                                .joinToString("\n") { row -> "• ${row["category"]}: ${row["title"]} — ${(row["body"] ?: "").take(220)}" }
                         } finally {
                             memoryDb.close()
                         }
@@ -458,7 +472,13 @@ class ChatActivity : Activity() {
                                 append(history)
                             }
                         }
-                    engine.setSystemPrompt(systemPrompt)
+                    getSharedPreferences("chat_personalities", MODE_PRIVATE).edit()
+                        .putString("base_prompt_$conversationId", systemPrompt).apply()
+                    engine.setSystemPrompt(
+                        systemPrompt + "\n\nФормат ответа: показывай только готовый ответ пользователю. Не выводи внутренние рассуждения, служебные заметки, метки ролей, статусы генерации, названия инструментов или технические комментарии.\n\nРежим характера текущего диалога: " +
+                            PersonalityPresets.get(personalityId).title + ".\n" +
+                            PersonalityPresets.get(personalityId).prompt
+                    )
                     enginePrefs.edit()
                         .putLong("conversation_id", conversationId)
                         .putString("model_path", modelFile.absolutePath)
@@ -481,6 +501,67 @@ class ChatActivity : Activity() {
                     }
                 }
                 messageList.addView(openModels)
+            } finally {
+                if (engineLockHeld) {
+                    engineLockHeld = false
+                    OrvikInferenceGate.mutex.unlock()
+                }
+            }
+        }
+    }
+
+    private fun showPersonalityPicker() {
+        val presets = PersonalityPresets.all
+        val labels = presets.map { "${it.title} — ${it.subtitle}" }.toTypedArray()
+        val selected = presets.indexOfFirst { it.id == personalityId }.coerceAtLeast(0)
+        AlertDialog.Builder(this)
+            .setTitle("Характер этого диалога")
+            .setSingleChoiceItems(labels, selected) { dialog, which ->
+                val chosen = presets[which]
+                personalityId = chosen.id
+                getSharedPreferences("chat_personalities", MODE_PRIVATE).edit()
+                    .putString("chat_$conversationId", personalityId).apply()
+                personalityButton.text = "Характер: ${chosen.title}"
+                dialog.dismiss()
+                if (ready) {
+                    // Recreate the engine context with the selected mode on the next message.
+                    updateActivePersonalityPrompt(chosen.prompt)
+                }
+                Toast.makeText(this, "Режим «${chosen.title}» сохранён для этого чата", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("Закрыть", null)
+            .show()
+    }
+
+    private fun updateActivePersonalityPrompt(modePrompt: String) {
+        val existing = getSharedPreferences("chat_personalities", MODE_PRIVATE)
+            .getString("base_prompt_$conversationId", null)
+        if (existing.isNullOrBlank()) {
+            status.text = "Характер применится после перезапуска чата"
+            return
+        }
+
+        // setSystemPrompt is suspend; update it off the UI thread and prevent a send race.
+        input.isEnabled = false
+        sendButton.isEnabled = false
+        status.text = "Применяю характер…"
+        scope.launch(Dispatchers.IO) {
+            try {
+                engine.setSystemPrompt(
+                    existing + "\n\nФормат ответа: показывай только готовый ответ пользователю. Не выводи внутренние рассуждения, служебные заметки, метки ролей, статусы генерации, названия инструментов или технические комментарии.\n\nРежим характера текущего диалога: " +
+                        PersonalityPresets.get(personalityId).title + ".\n" + modePrompt
+                )
+                withContext(Dispatchers.Main) {
+                    status.text = "Орвик · локально"
+                    input.isEnabled = true
+                    sendButton.isEnabled = true
+                }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    status.text = "Не удалось применить характер"
+                    input.isEnabled = true
+                    sendButton.isEnabled = true
+                }
             }
         }
     }
@@ -693,7 +774,19 @@ class ChatActivity : Activity() {
         val answer = StringBuilder()
         status.text = "Орвик формирует ответ…"
         scope.launch(Dispatchers.IO) {
+            OrvikInferenceGate.mutex.lock()
             try {
+                // A shared engine serves every chat. Restore this conversation's prompt
+                // after acquiring the lock so another chat cannot overwrite its personality.
+                val promptPrefs = getSharedPreferences("chat_personalities", MODE_PRIVATE)
+                val basePrompt = promptPrefs.getString("base_prompt_$conversationId", "").orEmpty()
+                if (basePrompt.isNotBlank()) {
+                    val preset = PersonalityPresets.get(personalityId)
+                    engine.setSystemPrompt(
+                        basePrompt + "\n\nФормат ответа: показывай только готовый ответ пользователю. Не выводи внутренние рассуждения, служебные заметки, метки ролей, статусы генерации, названия инструментов или технические комментарии.\n\nРежим характера текущего диалога: " +
+                            preset.title + ".\n" + preset.prompt
+                    )
+                }
                 val searchTool = requestedSearchTool(userText)
                 val promptForModel = if (searchTool == null) {
                     prompt
@@ -740,7 +833,7 @@ class ChatActivity : Activity() {
                     }
                     append("\nУчитывай эти оценки как предпочтения качества, но не считай их доказательством истинности фактов.")
                 }
-                engine.sendUserPrompt(promptWithFeedback, predictLength = 256).collect { token ->
+                engine.sendUserPrompt(promptWithFeedback, predictLength = 192).collect { token ->
                     answer.append(token)
                     val now = android.os.SystemClock.elapsedRealtime()
                     if (now - lastUiUpdate >= 45L) {
@@ -781,6 +874,8 @@ class ChatActivity : Activity() {
                     input.isEnabled = true
                     sendButton.isEnabled = true
                 }
+            } finally {
+                OrvikInferenceGate.mutex.unlock()
             }
         }
     }
@@ -792,6 +887,10 @@ class ChatActivity : Activity() {
         val openThink = Regex("(?is)<think\\b[^>]*>").find(value)
         if (openThink != null) value = value.substring(0, openThink.range.first)
         value = value.replace(Regex("(?is)</?think\\s*>"), "")
+        // Remove common model/control tokens and leaked role labels from user-visible text.
+        value = value.replace(Regex("(?i)<\\|(?:im_start|im_sep|im_end|fim_suffix|end_of_turn)\\|>"), "")
+        value = value.replace(Regex("(?m)^\\s*(?:assistant|final|response)\\s*[:：]\\s*"), "")
+        value = value.replace(Regex("(?m)^\\s*(?:analysis|reasoning|chain of thought)\\s*[:：].*$"), "")
         return value.trimStart()
     }
 
@@ -813,10 +912,7 @@ class ChatActivity : Activity() {
                 gravity = Gravity.CENTER
                 setTextColor(if (selected) accent else muted)
                 setPadding(dp(10), dp(7), dp(10), dp(7))
-                background = GradientDrawable().apply {
-                    setColor(if (selected) 0xFF302443.toInt() else 0xFF17131F.toInt())
-                    cornerRadius = dp(12).toFloat()
-                }
+                background = if (selected) OrvikTheme.chip(this@ChatActivity, 12) else OrvikTheme.glass(this@ChatActivity, 12)
                 isClickable = true
                 isFocusable = true
                 contentDescription = when (label) {
@@ -867,11 +963,13 @@ class ChatActivity : Activity() {
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14), dp(11), dp(14), dp(11))
-            background = GradientDrawable().apply {
-                setColor(if (isUser) userBubble else botBubble)
+            background = if (isUser) GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(0xFF39294F.toInt(), 0xFF241A35.toInt())
+            ).apply {
                 cornerRadius = dp(22).toFloat()
                 setStroke(dp(1), line)
-            }
+            } else OrvikTheme.glass(this@ChatActivity, 22)
         }
         val body = TextView(this).apply {
             text = value
@@ -948,10 +1046,6 @@ class ChatActivity : Activity() {
         val enginePrefs = getSharedPreferences("local_engine", MODE_PRIVATE)
         if (enginePrefs.getInt("chat_activity_pid", -1) == android.os.Process.myPid()) {
             enginePrefs.edit().remove("chat_activity_pid").apply()
-        }
-        if (engineLockHeld) {
-            engineLockHeld = false
-            OrvikInferenceGate.mutex.unlock()
         }
         db.close()
         super.onDestroy()
