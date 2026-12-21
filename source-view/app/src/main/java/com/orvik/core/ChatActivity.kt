@@ -43,14 +43,14 @@ import java.io.File
 private data class ChatAttachment(val uri: Uri, val name: String, val mime: String, val extractedText: String = "")
 
 class ChatActivity : Activity() {
-    private val bg = 0xFF0B0911.toInt()
-    private val panel = 0xFF191522.toInt()
-    private val textColor = 0xFFF4F0FA.toInt()
-    private val muted = 0xFF9A91A8.toInt()
-    private val accent = 0xFFB18CFF.toInt()
-    private val userBubble = 0xFF29213B.toInt()
-    private val botBubble = 0xFF17131F.toInt()
-    private val line = 0xFF30283D.toInt()
+    private val bg = OrvikTheme.BG
+    private val panel = OrvikTheme.PANEL
+    private val textColor = OrvikTheme.TEXT
+    private val muted = OrvikTheme.MUTED
+    private val accent = OrvikTheme.ACCENT
+    private val userBubble = 0xFF302343.toInt()
+    private val botBubble = 0xFF171321.toInt()
+    private val line = 0x554F4268
 
     private lateinit var db: OrvikDb
     private lateinit var messageList: LinearLayout
@@ -96,14 +96,14 @@ class ChatActivity : Activity() {
         val frame = FrameLayout(this)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(bg)
+            background = OrvikTheme.page(this@ChatActivity)
         }
 
         val toolbar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(14), dp(8), dp(18), dp(8))
-            setBackgroundColor(bg)
+            background = OrvikTheme.glass(this@ChatActivity, 0, true)
         }
         val menu = TextView(this).apply {
             text = "☰"
@@ -141,9 +141,7 @@ class ChatActivity : Activity() {
             setTextColor(accent)
             gravity = Gravity.CENTER
             setPadding(dp(9), dp(7), dp(9), dp(7))
-            background = GradientDrawable().apply {
-                setColor(panel); cornerRadius = dp(14).toFloat(); setStroke(dp(1), line)
-            }
+            background = OrvikTheme.chip(this@ChatActivity, 14)
             setOnClickListener { showPersonalityPicker() }
         }
         toolbar.addView(personalityButton, LinearLayout.LayoutParams(-2, dp(38)))
@@ -162,7 +160,7 @@ class ChatActivity : Activity() {
         val composerOuter = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14), dp(8), dp(14), dp(4))
-            setBackgroundColor(bg)
+            background = OrvikTheme.page(this@ChatActivity)
         }
         attachmentBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -174,9 +172,7 @@ class ChatActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(9), dp(8), dp(9), dp(8))
-            background = GradientDrawable().apply {
-                setColor(panel); cornerRadius = dp(26).toFloat(); setStroke(dp(1), line)
-            }
+            background = OrvikTheme.glass(this@ChatActivity, 26, true)
         }
         input = EditText(this).apply {
             hint = "Спросить что угодно"
@@ -193,7 +189,7 @@ class ChatActivity : Activity() {
         sendButton = Button(this).apply {
             text = "↑"; textSize = 24f; isAllCaps = false; isEnabled = false
             setTextColor(0xFF160F22.toInt())
-            background = GradientDrawable().apply { setColor(accent); cornerRadius = dp(24).toFloat() }
+            background = OrvikTheme.accent(this@ChatActivity, 24)
             setPadding(0, 0, 0, dp(2))
             setOnClickListener { sendMessage() }
         }
@@ -226,7 +222,7 @@ class ChatActivity : Activity() {
         val panelView = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14), dp(24), dp(14), dp(14))
-            setBackgroundColor(0xFF111A29.toInt())
+            background = OrvikTheme.glass(this@ChatActivity, 0, true)
             elevation = dp(18).toFloat()
         }
         val brand = TextView(this).apply {
@@ -968,11 +964,13 @@ class ChatActivity : Activity() {
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14), dp(11), dp(14), dp(11))
-            background = GradientDrawable().apply {
-                setColor(if (isUser) userBubble else botBubble)
+            background = if (isUser) GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(0xFF39294F.toInt(), 0xFF241A35.toInt())
+            ).apply {
                 cornerRadius = dp(22).toFloat()
                 setStroke(dp(1), line)
-            }
+            } else OrvikTheme.glass(this@ChatActivity, 22)
         }
         val body = TextView(this).apply {
             text = value
