@@ -370,7 +370,7 @@ class MainActivity : Activity() {
     private fun button(label: String, action: () -> Unit) {
         val b = Button(this).apply {
             text = label; isAllCaps = false; textSize = 14f; typeface = Typeface.DEFAULT_BOLD
-            setTextColor(TEXT); setPadding(dp(16), dp(10), dp(16), dp(10))
+            setTextColor(0xFF1A1324.toInt()); setPadding(dp(16), dp(10), dp(16), dp(10))
             background = OrvikTheme.accent(this@MainActivity, 18)
             setOnClickListener { animate().scaleX(0.98f).scaleY(0.98f).setDuration(70).withEndAction { animate().scaleX(1f).scaleY(1f).setDuration(90).start(); action() }.start() }
         }
