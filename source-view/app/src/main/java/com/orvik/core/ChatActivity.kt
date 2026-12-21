@@ -129,6 +129,8 @@ class ChatActivity : Activity() {
             text = "Подключаю локальную модель…"
             setTextColor(muted)
             textSize = 11f
+            setPadding(dp(7), dp(3), dp(7), dp(3))
+            background = OrvikTheme.chip(this@ChatActivity, 10)
         }
         heading.addView(title)
         heading.addView(status)
@@ -910,10 +912,7 @@ class ChatActivity : Activity() {
                 gravity = Gravity.CENTER
                 setTextColor(if (selected) accent else muted)
                 setPadding(dp(10), dp(7), dp(10), dp(7))
-                background = GradientDrawable().apply {
-                    setColor(if (selected) 0xFF302443.toInt() else 0xFF17131F.toInt())
-                    cornerRadius = dp(12).toFloat()
-                }
+                background = if (selected) OrvikTheme.chip(this@ChatActivity, 12) else OrvikTheme.glass(this@ChatActivity, 12)
                 isClickable = true
                 isFocusable = true
                 contentDescription = when (label) {
